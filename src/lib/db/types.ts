@@ -1,0 +1,164 @@
+/**
+ * Modèle de données local (IndexedDB).
+ *
+ * Règles communes, pensées pour la sauvegarde / restauration ZIP :
+ *  - chaque enregistrement a un `id` UUID stable (jamais réutilisé) ;
+ *  - `createdAt` / `updatedAt` en ISO 8601 pour détecter doublons et conflits ;
+ *  - les relations passent uniquement par des identifiants.
+ */
+
+export type ISODateTime = string; // ex. "2026-11-30T21:15:00.000Z"
+export type ISODate = string; // ex. "2026-11-30"
+
+/** Emplacement d'un vêtement dans une tenue — utilisé par le générateur. */
+export type OutfitSlot = "top" | "bottom" | "onepiece" | "outerwear" | "shoes" | "bag" | "accessory";
+
+export type Season = "printemps" | "ete" | "automne" | "hiver";
+
+export interface Category {
+  id: string;
+  name: string;
+  slot: OutfitSlot;
+  subcategories: string[];
+  order: number;
+  /** Catégorie livrée avec l'app (renommable, mais garde son identifiant). */
+  isDefault: boolean;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+
+export interface WardrobeItem {
+  id: string;
+  name: string;
+  categoryId: string;
+  subcategory?: string;
+  /** Identifiant de la palette (src/lib/colors.ts), ex. "marine". */
+  primaryColor: string;
+  secondaryColors: string[];
+  seasons: Season[];
+  material?: string;
+  styles: string[];
+  brand?: string;
+  size?: string;
+  price?: number;
+  notes?: string;
+  favorite: boolean;
+  /** Exclu des propositions du générateur. */
+  excluded: boolean;
+  wearCount: number;
+  lastWornAt?: ISODate;
+  /** Références vers la table `images`. */
+  imageOriginalId?: string;
+  imageCutoutId?: string;
+  imageThumbId?: string;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+
+export type ImageKind = "original" | "cutout" | "thumb" | "wishlist";
+
+export interface StoredImage {
+  id: string;
+  /** Propriétaire (vêtement, article de wishlist…). */
+  ownerId: string;
+  kind: ImageKind;
+  blob: Blob;
+  mime: string;
+  width: number;
+  height: number;
+  createdAt: ISODateTime;
+}
+
+export interface Outfit {
+  id: string;
+  name: string;
+  itemIds: string[];
+  /** Emplacement de chaque pièce : { [itemId]: slot } */
+  slots: Record<string, OutfitSlot>;
+  favorite: boolean;
+  collectionIds: string[];
+  occasion?: string;
+  notes?: string;
+  source: "manual" | "generator" | "stylist" | "around-item";
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+
+export interface Collection {
+  id: string;
+  name: string;
+  order: number;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+
+export interface CalendarEntry {
+  id: string;
+  date: ISODate;
+  outfitId?: string;
+  /** Pièces planifiées sans tenue enregistrée. */
+  itemIds: string[];
+  event?: string;
+  /** Tenue réellement portée ce jour-là. */
+  worn: boolean;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+
+export interface WearLogEntry {
+  id: string;
+  date: ISODate;
+  outfitId?: string;
+  itemIds: string[];
+  createdAt: ISODateTime;
+}
+
+export interface WishlistItem {
+  id: string;
+  name: string;
+  categoryId?: string;
+  color?: string;
+  price?: number;
+  link?: string;
+  notes?: string;
+  imageId?: string;
+  purchased: boolean;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+
+export interface Trip {
+  id: string;
+  destination: string;
+  startDate?: ISODate;
+  days: number;
+  season?: Season;
+  tripType?: string;
+  activities: string[];
+  itemIds: string[];
+  packedItemIds: string[];
+  outfitIds: string[];
+  /** Tenues proposées pour le séjour (une par jour). */
+  looks?: Array<{ label: string; itemIds: string[] }>;
+  /** Autres affaires à emporter (trousse, chargeur…). */
+  extras?: Array<{ label: string; packed: boolean }>;
+  /** Météo de la destination, si elle a été consultée. */
+  weather?: { tmin: number; tmax: number; rain: number; wind: number; place: string; fetchedAt: string };
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+
+/** Réglages clé / valeur (profil, Style DNA, préférences, dernière sauvegarde…). */
+export interface SettingRecord<T = unknown> {
+  key: string;
+  value: T;
+  updatedAt: ISODateTime;
+}
+
+export interface Profile {
+  /** Identifiant unique de CE dressing (distingue les deux installations). */
+  dressingId: string;
+  firstName: string;
+  onboarded: boolean;
+  createdAt: ISODateTime;
+}

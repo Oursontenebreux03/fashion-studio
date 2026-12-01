@@ -1,0 +1,41 @@
+{
+  "name": "fashion-studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "dev:lan": "next dev -H 0.0.0.0",
+    "build": "next build && node scripts/build-sw.mjs",
+    "preview": "serve out -l 4173 --no-clipboard",
+    "preview:lan": "serve out -l tcp://0.0.0.0:4173 --no-clipboard",
+    "icons": "node scripts/generate-icons.mjs",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test:offline": "playwright test",
+    "test:subpath": "node scripts/build-subpath.mjs && playwright test -c playwright.subpath.config.ts"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "fflate": "^0.8.3",
+    "lucide-react": "^1.84.0",
+    "motion": "^14.14.0",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "serve": "^14.2.8",
+    "sharp": "^0.35.6",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "workbox-build": "^7.4.1"
+  }
+}
