@@ -7,9 +7,12 @@
  */
 import { nearestColorId } from "@/lib/colors";
 
-export const MAX_ORIGINAL = 1600;
+/** Photos conservées jusqu'à 2048 px : assez de détails pour un détourage précis (manches, bretelles…). */
+export const MAX_ORIGINAL = 2048;
 export const MAX_THUMB = 480;
-export const MAX_CUTOUT = 1024;
+export const MAX_CUTOUT = 2048;
+/** Taille maximale du PNG détouré enregistré (côté le plus long). */
+export const MAX_CUTOUT_EXPORT = 1600;
 
 export interface EncodedImage {
   blob: Blob;
@@ -67,6 +70,13 @@ export async function encodeCanvas(canvas: HTMLCanvasElement, transparent: boole
   if (!blob) blob = await toBlob(canvas, transparent ? "image/png" : "image/jpeg", 0.86);
   if (!blob) throw new Error("Impossible d'enregistrer l'image.");
   return { blob, mime: blob.type, width: canvas.width, height: canvas.height };
+}
+
+/** PNG obligatoire (transparence réelle, sans perte), quel que soit le navigateur. */
+export async function encodePng(canvas: HTMLCanvasElement): Promise<EncodedImage> {
+  const blob = await toBlob(canvas, "image/png");
+  if (!blob) throw new Error("Impossible d'enregistrer l'image.");
+  return { blob, mime: "image/png", width: canvas.width, height: canvas.height };
 }
 
 /** Dessine une image réduite dans un nouveau canvas. */

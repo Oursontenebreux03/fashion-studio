@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { ExternalLink, Gift, ImagePlus, Pencil, Plus, ShoppingBag, Trash2, Undo2 } from "lucide-react";
+import { ExternalLink, Gift, ImagePlus, Pencil, Plus, Search, ShoppingBag, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { SubHeader } from "@/components/layout/SubHeader";
@@ -39,7 +39,17 @@ export function WishlistView() {
 
   return (
     <>
-      <SubHeader backHref="/" backLabel="Accueil" title="Wishlist" action={<Button size="sm" onClick={() => setEditing("new")} icon={<Plus className="size-4" />} aria-label="Ajouter une envie" />} />
+      <SubHeader
+        backHref="/"
+        backLabel="Accueil"
+        title="Wishlist"
+        action={
+          <div className="flex gap-1">
+            <ButtonLink href="/recherche/" size="sm" variant="secondary" icon={<Search className="size-4" />} aria-label="Rechercher en ligne" />
+            <Button size="sm" onClick={() => setEditing("new")} icon={<Plus className="size-4" />} aria-label="Ajouter une envie" />
+          </div>
+        }
+      />
       <main className="page-in mx-auto max-w-lg space-y-6 px-5 pt-5 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
         {data && data.wishes.length === 0 ? (
           <EmptyState
@@ -131,7 +141,7 @@ function WishCard({ wish, data, onEdit, onDelete }: { wish: WishlistItem; data: 
         </div>
         <div className="min-w-0 flex-1">
           <p className={cn("truncate font-medium", wish.purchased && "line-through")}>{wish.name}</p>
-          <p className="truncate text-xs text-muted">{[category?.name, wish.price !== undefined ? euro(wish.price) : null].filter(Boolean).join(" · ")}</p>
+          <p className="truncate text-xs text-muted">{[wish.brand, category?.name, wish.price !== undefined ? euro(wish.price) : null].filter(Boolean).join(" · ")}</p>
           {host && (
             <a href={wish.link} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs text-mocha">
               {host} <ExternalLink className="size-3" />

@@ -13,7 +13,7 @@ import { getColor } from "@/lib/colors";
 import { getDB, type Season } from "@/lib/db";
 import { detectColors, prepareOriginal, type EncodedImage } from "@/lib/images/process";
 import { ColorPicker } from "./ColorPicker";
-import { CutoutEditor } from "./CutoutEditor";
+import { CutoutStudio } from "../cutout/CutoutStudio";
 import { PhotoSection } from "./PhotoSection";
 import { setPurchased } from "../wishlist/repository";
 import { createItem, updateItem, type ItemFields } from "./repository";
@@ -70,6 +70,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
       setFields((f) => ({
         ...f,
         name: wish.name,
+        brand: wish.brand ?? f.brand,
         categoryId: wish.categoryId ?? f.categoryId,
         primaryColor: wish.color ?? f.primaryColor,
         price: wish.price,
@@ -377,7 +378,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
       </main>
 
       {editingCutout && originalBlob && (
-        <CutoutEditor source={originalBlob} onCancel={() => setEditingCutout(false)} onDone={onCutoutDone} />
+        <CutoutStudio source={originalBlob} onCancel={() => setEditingCutout(false)} onDone={onCutoutDone} />
       )}
     </>
   );

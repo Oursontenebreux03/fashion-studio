@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Aperçu local « GitHub Pages » (code compilé) et rapports de tests.
+    ".subpath-preview/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 

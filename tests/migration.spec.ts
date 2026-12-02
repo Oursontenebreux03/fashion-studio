@@ -70,6 +70,7 @@ test("migration complète vers un nouveau téléphone, hors connexion", async ({
   await pa.goto("/dressing/nouveau/");
   await pa.getByTestId("input-file").setInputFiles({ name: "pull.jpg", mimeType: "image/jpeg", buffer: await garmentPhoto() });
   await pa.getByRole("button", { name: "Détourer" }).click();
+  await pa.getByRole("button", { name: "Fond uni automatique, puis retouches" }).click();
   await pa.getByRole("button", { name: "Valider" }).click();
   await pa.getByLabel("Nom").fill("Pull rouge");
   await pa.getByRole("button", { name: "Ajouter à mon dressing" }).click();

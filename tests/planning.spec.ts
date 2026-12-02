@@ -161,7 +161,7 @@ test("statistiques calculées localement", async ({ page, context }) => {
   await expect(page.getByText("1 fois")).toBeVisible();
 
   await page.getByRole("link", { name: "Accueil" }).click();
-  await page.getByRole("link", { name: /Statistiques/ }).click();
+  await page.getByRole("link", { name: /Statistiques/ }).first().click();
   await expect(page.getByTestId("stat-tiles")).toContainText("8");
   await expect(page.getByTestId("stat-tiles")).toContainText("120");
   await expect(page.getByTestId("stat-categories")).toContainText("Hauts");

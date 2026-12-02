@@ -4,6 +4,7 @@ import { uuid } from "@/lib/utils";
 
 export interface WishFields {
   name: string;
+  brand?: string;
   categoryId?: string;
   color?: string;
   price?: number;
@@ -28,6 +29,7 @@ function clean(f: WishFields): WishFields {
   const opt = (s?: string) => (s && s.trim() ? s.trim() : undefined);
   return {
     name: f.name.trim() || "Article",
+    brand: opt(f.brand),
     categoryId: f.categoryId || undefined,
     color: f.color || undefined,
     price: f.price !== undefined && Number.isFinite(f.price) && f.price >= 0 ? f.price : undefined,

@@ -116,6 +116,7 @@ export interface WearLogEntry {
 export interface WishlistItem {
   id: string;
   name: string;
+  brand?: string;
   categoryId?: string;
   color?: string;
   price?: number;

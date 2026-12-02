@@ -9,7 +9,7 @@
  * Le masque est un tableau d'opacités (0 = retiré, 255 = conservé), un octet par pixel.
  */
 import { colorDistance } from "@/lib/colors";
-import { context2d, createCanvas, encodeCanvas, type EncodedImage } from "./process";
+import { context2d, createCanvas, encodePng, fitSize, MAX_CUTOUT_EXPORT, type EncodedImage } from "./process";
 
 export type Mask = Uint8ClampedArray;
 
@@ -184,7 +184,12 @@ export async function exportCutout(source: Uint8ClampedArray, mask: Mask, width:
 
   const w = maxX - minX + 1;
   const h = maxY - minY + 1;
-  const out = createCanvas(w, h);
-  context2d(out).drawImage(full, minX, minY, w, h, 0, 0, w, h);
-  return encodeCanvas(out, true);
+  // Vrai PNG transparent, recadré sur le vêtement (réduit seulement s'il dépasse 1600 px).
+  const size = fitSize(w, h, MAX_CUTOUT_EXPORT);
+  const out = createCanvas(size.width, size.height);
+  const octx = context2d(out);
+  octx.imageSmoothingQuality = "high";
+  octx.drawImage(full, minX, minY, w, h, 0, 0, size.width, size.height);
+  full.width = full.height = 0;
+  return encodePng(out);
 }

@@ -18,6 +18,7 @@ async function addItem(page: Page, name: string) {
 
   // Détourage : le fond uni est retiré automatiquement.
   await page.getByRole("button", { name: "Détourer" }).click();
+  await page.getByRole("button", { name: "Fond uni automatique, puis retouches" }).click();
   await expect(page.getByTestId("cutout-canvas")).toBeVisible();
   await page.getByRole("button", { name: "Valider" }).click();
   await expect(page.getByText("Détouré", { exact: true })).toBeVisible();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Archive, ArrowRight, CalendarDays, CloudSun, Dna, Gift, Layers, Lightbulb, Luggage, MessageCircleHeart, Shirt, WandSparkles } from "lucide-react";
+import { Archive, ArrowRight, CalendarDays, ChartPie, Search, CloudSun, Dna, Gift, Layers, Lightbulb, Luggage, MessageCircleHeart, Shirt, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -89,11 +89,13 @@ export function HomeView() {
         {/* Explorer */}
         <section>
           <SectionTitle eyebrow="Explorer" title="Plus d'idées" />
-          <div className="grid grid-cols-4 gap-2" data-testid="explore">
+          <div className="grid grid-cols-3 gap-2" data-testid="explore">
+            <MiniLink href="/recherche/" icon={<Search strokeWidth={1.5} />} label="Rechercher" />
             <MiniLink href="/valise/" icon={<Luggage strokeWidth={1.5} />} label="Valise" />
             <MiniLink href="/wishlist/" icon={<Gift strokeWidth={1.5} />} label="Wishlist" />
             <MiniLink href="/inspirations/" icon={<Lightbulb strokeWidth={1.5} />} label="Inspirations" />
             <MiniLink href="/meteo/" icon={<CloudSun strokeWidth={1.5} />} label="Météo" />
+            <MiniLink href="/statistiques/" icon={<ChartPie strokeWidth={1.5} />} label="Statistiques" />
           </div>
         </section>
 

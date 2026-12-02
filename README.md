@@ -95,6 +95,18 @@ gestion des versions du format, normalisation des anciennes sauvegardes, migrati
 téléphone vierge testée de bout en bout, rappel de sauvegarde sur l'accueil.
 Voir [docs/SAUVEGARDE-ET-MIGRATION.md](docs/SAUVEGARDE-ET-MIGRATION.md).
 
+**Évolutions — détourage précis et recherche en ligne :**
+- **studio de détourage** (`src/features/cutout/`) : zoom (pincer, molette, boutons) et déplacement
+  sans déformation ; loupe flottante dans le coin opposé au doigt ; contour libre ou point par point
+  (déplacer, ajouter, supprimer des points, même après fermeture) ; « garder » ou « retirer »
+  l'intérieur ; gomme, pinceau, fond uni automatique ; annuler / rétablir ; bords adoucis ; aperçu
+  sur 5 fonds ; export en **vrai PNG transparent** (photo d'origine conservée à part, 2048 px) ;
+- **recherche en ligne** (`/recherche/`, `src/features/search/`) : par texte (recherche guidée
+  chez Google Shopping, Vinted, Zalando…), par image (pièces semblables du dressing hors ligne,
+  puis Google Lens **après accord explicite**), ajout d'un article par son lien (aperçu Microlink :
+  titre, photo, description ; prix seulement s'il est écrit sur la page) vers la wishlist ou le
+  dressing ; partage Android vers l'app (`share_target`). Aucune API payante, aucun scraping.
+
 ### Détourage : choix technique
 
 Le détourage par « fond uni » ne nécessite aucun modèle d'IA : il est instantané, léger et
