@@ -107,6 +107,29 @@ Voir [docs/SAUVEGARDE-ET-MIGRATION.md](docs/SAUVEGARDE-ET-MIGRATION.md).
   titre, photo, description ; prix seulement s'il est écrit sur la page) vers la wishlist ou le
   dressing ; partage Android vers l'app (`share_target`). Aucune API payante, aucun scraping.
 
+**Évolution — cabine d'essayage** (`/cabine/`, `src/features/fitting/`, onglet « Cabine » ;
+le Profil est désormais le bouton rond en haut de l'accueil) :
+- **mannequins originaux** en SVG (`mannequin.ts`) : 3 silhouettes, 2 poses (bras le long / écartés),
+  5 teintes de peau, points d'ancrage du corps (épaules, taille, hanches, poignets, pieds…) ;
+- **mon visage** (`FaceEditor.tsx`) : photo ou galerie, recadrage dans un ovale (glisser, pincer),
+  luminosité, bords adoucis, ou détourage précis avec le studio. **Stocké uniquement sur le
+  téléphone** (table des images, type `face`), jamais envoyé ; inclus dans la sauvegarde ZIP
+  (l'interface le signale). Option sans visage ;
+- **pose automatique par zone du corps** (`placement.ts`) : hauts, bas, robes, vestes, chaussures,
+  sacs (main / épaule), chapeaux, lunettes, colliers, foulards, boucles d'oreilles, montres,
+  bracelets, bagues, ceintures ; une robe remplace haut + bas, etc. ;
+- **ajustements** : glisser, pincer à deux doigts (taille + rotation), boutons −/+ et ↺/↻,
+  devant / derrière, replacer, retirer ; « Générer » pose une tenue du générateur ;
+- **tenues** : enregistrées avec la position de chaque pièce (tenue normale + champ `fitting`),
+  rouvertes et modifiées depuis « Tenues » ; « Essayer en cabine » depuis le générateur et les
+  fiches de tenue ; export en image PNG (partage ou téléchargement) ;
+- **guide photo par type de pièce** (`guide.ts`) : comment poser et détourer chaque vêtement pour
+  un bon rendu (manches dans l'angle des bras, jambes parallèles, chaussures alignées, fond à
+  retirer entre les jambes ou dans une anse…), depuis la cabine et la fiche vêtement.
+- **Limite assumée** : c'est un **photomontage 2D** — les pièces sont posées à plat, elles
+  n'épousent pas le corps. Un essayage réaliste par IA (IDM-VTON, CatVTON…) demande une carte
+  graphique de serveur : impossible gratuitement sur un téléphone.
+
 ### Détourage : choix technique
 
 Le détourage par « fond uni » ne nécessite aucun modèle d'IA : il est instantané, léger et

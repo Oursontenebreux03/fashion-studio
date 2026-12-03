@@ -13,7 +13,7 @@ const ROUTES = [
   { path: "/tenues/", nav: "Tenues", heading: "Tenues" },
   { path: "/generateur/", nav: "Créer", heading: "Générateur" },
   { path: "/calendrier/", nav: "Agenda", heading: "Calendrier" },
-  { path: "/profil/", nav: "Profil", heading: "Profil" },
+  { path: "/cabine/", nav: "Cabine", heading: "Cabine" },
 ];
 
 function trackErrors(page: Page): string[] {

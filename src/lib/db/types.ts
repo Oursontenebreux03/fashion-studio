@@ -55,7 +55,7 @@ export interface WardrobeItem {
   updatedAt: ISODateTime;
 }
 
-export type ImageKind = "original" | "cutout" | "thumb" | "wishlist";
+export type ImageKind = "original" | "cutout" | "thumb" | "wishlist" | "face";
 
 export interface StoredImage {
   id: string;
@@ -79,7 +79,9 @@ export interface Outfit {
   collectionIds: string[];
   occasion?: string;
   notes?: string;
-  source: "manual" | "generator" | "stylist" | "around-item";
+  source: "manual" | "generator" | "stylist" | "around-item" | "fitting";
+  /** Tenue composée dans la cabine d'essayage : mannequin et position de chaque pièce. */
+  fitting?: FittingLook;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }
@@ -162,4 +164,23 @@ export interface Profile {
   firstName: string;
   onboarded: boolean;
   createdAt: ISODateTime;
+}
+
+/** Position d'une pièce sur le mannequin (unités du mannequin : boîte 400 × 1000). */
+export interface FittingLayer {
+  itemId: string;
+  zone: string;
+  x: number;
+  y: number;
+  w: number;
+  rot: number;
+  z: number;
+}
+
+export interface FittingLook {
+  morph: "fine" | "medium" | "curvy";
+  pose: "relaxed" | "open";
+  skin: string;
+  withFace: boolean;
+  layers: FittingLayer[];
 }

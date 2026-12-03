@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleUserRound, House, Layers, Shirt, WandSparkles, type LucideIcon } from "lucide-react";
+import { CalendarDays, House, Layers, PersonStanding, Shirt, WandSparkles, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,7 +12,7 @@ export const NAV_ITEMS: Array<{ href: string; label: string; icon: LucideIcon }>
   { href: "/tenues/", label: "Tenues", icon: Layers },
   { href: "/generateur/", label: "Créer", icon: WandSparkles },
   { href: "/calendrier/", label: "Agenda", icon: CalendarDays },
-  { href: "/profil/", label: "Profil", icon: CircleUserRound },
+  { href: "/cabine/", label: "Cabine", icon: PersonStanding },
 ];
 
 function isActive(pathname: string, href: string) {

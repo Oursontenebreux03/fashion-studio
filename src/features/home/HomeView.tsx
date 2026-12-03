@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Archive, ArrowRight, CalendarDays, ChartPie, Search, CloudSun, Dna, Gift, Layers, Lightbulb, Luggage, MessageCircleHeart, Shirt, WandSparkles } from "lucide-react";
+import { Archive, ArrowRight, CalendarDays, ChartPie, CircleUserRound, Search, CloudSun, Dna, Gift, Layers, Lightbulb, Luggage, MessageCircleHeart, Shirt, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -51,6 +51,11 @@ export function HomeView() {
               </>
             ) : null}
           </>
+        }
+        action={
+          <Link href="/profil/" aria-label="Profil et sauvegardes" className="grid size-11 place-items-center rounded-full border border-line bg-ivory text-ink">
+            <CircleUserRound className="size-5" strokeWidth={1.5} />
+          </Link>
         }
       />
 

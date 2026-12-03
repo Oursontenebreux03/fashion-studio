@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, CalendarCheck, CalendarPlus, MessageCircleHeart, Plus, Shirt, Sparkles, Target, ThumbsDown, ThumbsUp, WandSparkles } from "lucide-react";
+import { PersonStanding, Bookmark, CalendarCheck, CalendarPlus, MessageCircleHeart, Plus, Shirt, Sparkles, Target, ThumbsDown, ThumbsUp, WandSparkles } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -466,6 +466,16 @@ export function GeneratorView({
                 Je la porte
               </Button>
             </div>
+            {current && (
+              <ButtonLink
+                href={`/cabine/?pieces=${pieces.map((p) => p.id).join(",")}`}
+                variant="ghost"
+                className="w-full"
+                icon={<PersonStanding className="size-4" />}
+              >
+                Essayer en cabine
+              </ButtonLink>
+            )}
 
             {current && (
               <div className="flex items-center justify-center gap-2" aria-label="Votre avis">

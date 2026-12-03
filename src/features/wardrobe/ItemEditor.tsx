@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Heart } from "lucide-react";
+import { Ban, Heart, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { SubHeader } from "@/components/layout/SubHeader";
@@ -14,6 +14,8 @@ import { getDB, type Season } from "@/lib/db";
 import { detectColors, prepareOriginal, type EncodedImage } from "@/lib/images/process";
 import { ColorPicker } from "./ColorPicker";
 import { CutoutStudio } from "../cutout/CutoutStudio";
+import { PhotoGuideSheet } from "../fitting/PhotoGuideSheet";
+import { zoneOf } from "../fitting/placement";
 import { PhotoSection } from "./PhotoSection";
 import { setPurchased } from "../wishlist/repository";
 import { createItem, updateItem, type ItemFields } from "./repository";
@@ -58,6 +60,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
   const [editingCutout, setEditingCutout] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   // Article acheté depuis la wishlist : on reprend nom, catégorie, couleur, prix, notes et photo.
   useEffect(() => {
@@ -247,6 +250,14 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
             }}
           />
         )}
+        <button type="button" className="-mt-3 flex items-center gap-1.5 text-xs font-medium text-mocha" onClick={() => setGuideOpen(true)}>
+          <Info className="size-3.5" /> Photo pour la cabine d&apos;essayage ?
+        </button>
+        <PhotoGuideSheet
+          open={guideOpen}
+          zone={zoneOf({ slot: category?.slot ?? "top", subcategory: fields.subcategory, name: fields.name })}
+          onClose={() => setGuideOpen(false)}
+        />
 
         <Field label="Nom" htmlFor="item-name">
           <TextInput

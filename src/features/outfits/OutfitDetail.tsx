@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { CalendarCheck, CalendarPlus, Heart, Pencil, Shirt, Trash2 } from "lucide-react";
+import { CalendarCheck, CalendarPlus, Heart, Pencil, PersonStanding, Shirt, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -152,6 +152,9 @@ export function OutfitDetail({ id }: { id: string }) {
               Changer les pièces
             </ButtonLink>
           </div>
+          <ButtonLink href={`/cabine/?tenue=${outfit.id}`} variant="ghost" className="mt-3 w-full" icon={<PersonStanding className="size-4" />}>
+            {outfit.fitting ? "Ouvrir en cabine" : "Essayer en cabine"}
+          </ButtonLink>
 
           <Card className="mt-6 divide-y divide-line text-sm">
             <div className="px-4 py-3">

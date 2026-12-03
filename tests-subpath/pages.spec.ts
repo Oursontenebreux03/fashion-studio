@@ -24,7 +24,7 @@ test("l'app fonctionne hors connexion dans un sous-dossier", async ({ page, cont
   await expect(page.getByRole("dialog", { name: "Bienvenue dans votre studio" })).toHaveCount(0);
   await context.setOffline(true);
   await page.reload();
-  for (const name of ["Dressing", "Tenues", "Créer", "Agenda", "Profil", "Accueil"]) {
+  for (const name of ["Dressing", "Tenues", "Créer", "Agenda", "Cabine", "Accueil"]) {
     await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name }).click();
     await expect(page).toHaveURL(/\/fashion-studio\//);
   }
