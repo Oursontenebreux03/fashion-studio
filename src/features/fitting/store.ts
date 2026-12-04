@@ -1,67 +1,148 @@
 /**
- * Données de la cabine d'essayage (toutes locales, incluses dans la sauvegarde ZIP).
- *  - réglage « fittingRoom » : mannequin choisi, visage, essayage en cours ;
- *  - photo du visage : table des images (type « face ») ;
+ * Données de la cabine (toutes locales, incluses dans la sauvegarde ZIP).
+ *  - réglage « fittingRoom » : personnages (corps, couleur, tête), personnage actif, essayage en cours ;
+ *  - photos des têtes : table des images (type « face », propriétaire = le personnage) ;
  *  - tenues composées en cabine : tenues normales, avec la position de chaque pièce.
  */
 import { getDB, getSetting, setSetting, type FittingLayer, type FittingLook } from "@/lib/db";
 import type { EncodedImage } from "@/lib/images/process";
 import { uuid } from "@/lib/utils";
-import type { Morph, Pose } from "./mannequin";
+import { defaultHead, FACE_ASPECT, SKINS, type BodyStyle, type HeadBox, type Pose } from "./mannequin";
 
 export const FITTING_KEY = "fittingRoom";
 
-export interface FaceTransform {
-  x: number;
-  y: number;
-  w: number;
-  rot: number;
+export type FaceTransform = HeadBox;
+
+export interface Character {
+  id: string;
+  name: string;
+  style: BodyStyle;
+  pose: Pose;
+  /** Teinte de peau (petit mannequin). */
+  skin: string;
+  /** Couleur du corps (stickman). */
+  body: string;
+  faceImageId?: string;
+  /** Proportions (largeur / hauteur) de la photo de tête. */
+  faceAspect?: number;
+  /** Afficher la photo (sinon : tête dessinée). */
+  useFace: boolean;
+  head: HeadBox;
 }
 
 export interface FittingState {
-  morph: Morph;
-  pose: Pose;
-  skin: string;
-  useFace: boolean;
-  faceImageId?: string;
-  face: FaceTransform;
+  version: 2;
+  characters: Character[];
+  activeId: string;
   /** Essayage en cours (repris en revenant dans la cabine). */
   current: FittingLayer[];
+  /** Pièces de l'ancienne cabine, à replacer sur le nouveau personnage. */
+  pendingItemIds?: string[];
 }
 
-export const DEFAULT_FACE: FaceTransform = { x: 200, y: 82, w: 84, rot: 0 };
+export function newCharacter(name = "Moi", style: BodyStyle = "doll", id = uuid()): Character {
+  return { id, name, style, pose: "relaxed", skin: SKINS[1], body: "#2b2420", useFace: true, head: defaultHead("big") };
+}
 
-export function defaultFitting(): FittingState {
-  return { morph: "medium", pose: "relaxed", skin: "#e5b897", useFace: true, face: { ...DEFAULT_FACE }, current: [] };
+/** Couleur effective du corps (teinte de peau ou couleur du stickman). */
+export function colorOf(c: Pick<Character, "style" | "skin" | "body">): string {
+  return c.style === "stick" ? c.body : c.skin;
+}
+
+/** Ancien réglage (1re cabine : un mannequin réaliste, un visage). */
+interface LegacyState {
+  morph?: string;
+  pose?: Pose;
+  skin?: string;
+  useFace?: boolean;
+  faceImageId?: string;
+  current?: FittingLayer[];
+}
+
+function migrate(raw: unknown): FittingState {
+  const old = (raw ?? {}) as LegacyState & Partial<FittingState>;
+  if (old.version === 2 && old.characters?.length) return old as FittingState;
+  // Premier personnage (identifiant fixe tant qu'il n'est pas enregistré). Reprise de l'ancienne
+  // cabine : le visage et la teinte sont conservés, les pièces seront replacées.
+  const c = newCharacter("Moi", "doll", "moi");
+  c.pose = old.pose ?? "relaxed";
+  c.skin = old.skin ?? c.skin;
+  c.useFace = old.useFace ?? true;
+  c.faceImageId = old.faceImageId;
+  return { version: 2, characters: [c], activeId: c.id, current: [], pendingItemIds: old.current?.map((l) => l.itemId) };
 }
 
 export async function loadFitting(): Promise<FittingState> {
-  return { ...defaultFitting(), ...((await getSetting<FittingState>(FITTING_KEY)) ?? {}) };
+  return migrate(await getSetting<unknown>(FITTING_KEY));
+}
+
+/** Lecture-modification-écriture atomique du réglage (pas d'écrasement entre deux sauvegardes). */
+async function mutate(fn: (s: FittingState) => FittingState | Promise<FittingState>, extra: "images" | null = null): Promise<void> {
+  const db = getDB();
+  const run = async () => setSetting(FITTING_KEY, await fn(await loadFitting()));
+  if (extra) await db.transaction("rw", db.images, db.settings, run);
+  else await db.transaction("rw", db.settings, run);
 }
 
 export async function saveFitting(patch: Partial<FittingState>): Promise<void> {
-  await setSetting(FITTING_KEY, { ...(await loadFitting()), ...patch });
+  await mutate((s) => ({ ...s, ...patch }));
 }
 
-/** Remplace la photo du visage (l'ancienne est supprimée). Elle ne quitte jamais le téléphone. */
-export async function setFaceImage(img: EncodedImage): Promise<void> {
-  const db = getDB();
-  const state = await loadFitting();
+export function activeOf(state: FittingState): Character {
+  return state.characters.find((c) => c.id === state.activeId) ?? state.characters[0];
+}
+
+export async function updateCharacter(id: string, patch: Partial<Character>): Promise<void> {
+  await mutate((s) => ({ ...s, characters: s.characters.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
+}
+
+export async function addCharacter(name: string, style: BodyStyle): Promise<string> {
+  let id = "";
+  await mutate((s) => {
+    const c = newCharacter(name.trim() || `Personnage ${s.characters.length + 1}`, style);
+    id = c.id;
+    return { ...s, characters: [...s.characters, c], activeId: c.id };
+  });
+  return id;
+}
+
+/** Supprime un personnage et sa photo (il en reste toujours au moins un). */
+export async function deleteCharacter(id: string): Promise<void> {
+  await mutate(async (state) => {
+    const victim = state.characters.find((c) => c.id === id);
+    let rest = state.characters.filter((c) => c.id !== id);
+    if (!rest.length) rest = [newCharacter()];
+    if (victim?.faceImageId) await getDB().images.delete(victim.faceImageId);
+    return { ...state, characters: rest, activeId: state.activeId === id ? rest[0].id : state.activeId };
+  }, "images");
+}
+
+/** Remplace la photo de tête d'un personnage (l'ancienne est supprimée). Elle ne quitte jamais le téléphone. */
+export async function setFaceImage(characterId: string, img: EncodedImage): Promise<void> {
   const id = uuid();
-  await db.transaction("rw", db.images, db.settings, async () => {
-    if (state.faceImageId) await db.images.delete(state.faceImageId);
-    await db.images.add({ id, ownerId: "face", kind: "face", blob: img.blob, mime: img.mime, width: img.width, height: img.height, createdAt: new Date().toISOString() });
-    await setSetting(FITTING_KEY, { ...state, faceImageId: id, useFace: true, face: { ...DEFAULT_FACE } });
-  });
+  const aspect = img.width / Math.max(1, img.height);
+  await mutate(async (state) => {
+    const c = state.characters.find((x) => x.id === characterId);
+    if (!c) return state;
+    const db = getDB();
+    if (c.faceImageId) await db.images.delete(c.faceImageId);
+    await db.images.add({ id, ownerId: characterId, kind: "face", blob: img.blob, mime: img.mime, width: img.width, height: img.height, createdAt: new Date().toISOString() });
+    const head = defaultHead(c.head.w, aspect);
+    return { ...state, characters: state.characters.map((x) => (x.id === characterId ? { ...x, faceImageId: id, faceAspect: aspect, useFace: true, head } : x)) };
+  }, "images");
 }
 
-export async function removeFaceImage(): Promise<void> {
-  const db = getDB();
-  const state = await loadFitting();
-  await db.transaction("rw", db.images, db.settings, async () => {
-    if (state.faceImageId) await db.images.delete(state.faceImageId);
-    await setSetting(FITTING_KEY, { ...state, faceImageId: undefined });
-  });
+export async function removeFaceImage(characterId: string): Promise<void> {
+  await mutate(async (state) => {
+    const c = state.characters.find((x) => x.id === characterId);
+    if (c?.faceImageId) await getDB().images.delete(c.faceImageId);
+    return { ...state, characters: state.characters.map((x) => (x.id === characterId ? { ...x, faceImageId: undefined, faceAspect: undefined, head: defaultHead(x.head.w) } : x)) };
+  }, "images");
+}
+
+/** Proportions de la tête affichée (photo ou tête dessinée). */
+export function headAspect(c: Character): number {
+  return c.useFace && c.faceImageId ? (c.faceAspect ?? FACE_ASPECT) : FACE_ASPECT;
 }
 
 /** Enregistre (ou met à jour) une tenue composée en cabine. */

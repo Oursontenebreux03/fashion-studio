@@ -1,15 +1,18 @@
 "use client";
 
-import { Camera, ImagePlus, Scissors } from "lucide-react";
+import { Camera, ImagePlus, Scissors, Sparkles, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { cutoutHead, NoPersonError } from "@/lib/images/faceSegment";
 import { context2d, createCanvas, drawScaled, encodePng, loadImage, type EncodedImage } from "@/lib/images/process";
 import { CutoutStudio } from "../cutout/CutoutStudio";
 
 /**
- * Personnalisation du visage : photo (appareil ou galerie), recadrage dans un ovale
- * (glisser pour déplacer, pincer ou curseur pour zoomer), adoucissement des bords et
- * luminosité. Option : détourage précis (cheveux) avec le studio de détourage.
+ * Tête du personnage : photo (appareil ou galerie), recadrage (glisser, pincer), luminosité, puis
+ *  - détourage AUTOMATIQUE (visage + cheveux, MediaPipe, sur le téléphone),
+ *  - ou ovale aux bords adoucis,
+ *  - ou détourage à la main avec le studio,
+ *  - ou une photo déjà détourée (PNG transparent), utilisée telle quelle.
  * La photo reste sur le téléphone.
  */
 const OUT_W = 400;
@@ -18,6 +21,11 @@ const OUT_H = 520;
 export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone: (img: EncodedImage) => void }) {
   const camRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const pngRef = useRef<HTMLInputElement>(null);
+  const autoRef = useRef<HTMLCanvasElement>(null);
+  const [auto, setAuto] = useState<HTMLCanvasElement | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -35,7 +43,58 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
     setPhoto(drawScaled(img, 1600));
     setZoom(1);
     setPos({ x: 0, y: 0 });
+    setAuto(null);
+    setMsg(null);
   };
+
+  /** Photo déjà détourée : on garde sa transparence et on la recadre au plus près. */
+  const pickCutout = async (f: File | undefined) => {
+    if (!f) return;
+    const img = drawScaled(await loadImage(f), 1200);
+    const ctx = context2d(img);
+    const d = ctx.getImageData(0, 0, img.width, img.height).data;
+    let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < img.height; y++)
+      for (let x = 0; x < img.width; x++)
+        if (d[(y * img.width + x) * 4 + 3] > 16) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+    if (x1 < 0) return setMsg("Cette image est entièrement transparente.");
+    const out = createCanvas(x1 - x0 + 1, y1 - y0 + 1);
+    context2d(out).drawImage(img, -x0, -y0);
+    onDone(await encodePng(out));
+  };
+
+  const runAuto = async () => {
+    const c = createCanvas(OUT_W, OUT_H);
+    render(c, false);
+    setBusy(true);
+    setMsg(null);
+    try {
+      setAuto(await cutoutHead(c));
+    } catch (e) {
+      setMsg(
+        e instanceof NoPersonError
+          ? "Aucun visage reconnu sur cette photo. Essayez une photo bien de face, ou l'ovale, ou le détourage à la main."
+          : navigator.onLine
+            ? "Le détourage automatique n'a pas pu démarrer sur cet appareil. Utilisez l'ovale ou le détourage à la main."
+            : "Le détourage automatique se télécharge une seule fois (~15 Mo) : connectez-vous à Internet pour la première utilisation.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const c = autoRef.current;
+    if (!c || !auto) return;
+    const ctx = context2d(c);
+    ctx.clearRect(0, 0, OUT_W, OUT_H);
+    ctx.drawImage(auto, 0, 0);
+  }, [auto]);
 
   /** Dessine la photo recadrée (rectangle de sortie), avec ou sans ovale adouci. */
   const render = (target: HTMLCanvasElement, oval: boolean) => {
@@ -127,22 +186,27 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-cream" role="dialog" aria-modal="true" aria-label="Mon visage">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-cream" role="dialog" aria-modal="true" aria-label="Ma tête">
       <header className="flex items-center justify-between gap-3 px-4 pt-[calc(0.6rem+var(--safe-top))] pb-2">
         <Button variant="ghost" size="sm" onClick={onCancel}>
           Annuler
         </Button>
-        <h2 className="font-display text-2xl">Mon visage</h2>
-        <Button size="sm" onClick={exportOval} disabled={!photo}>
+        <h2 className="font-display text-2xl">Ma tête</h2>
+        <Button size="sm" onClick={exportOval} disabled={!photo || Boolean(auto)}>
           Valider
         </Button>
       </header>
 
       <input ref={camRef} type="file" accept="image/*" capture="user" className="hidden" data-testid="face-camera" onChange={(e) => pick(e.target.files?.[0])} />
       <input ref={fileRef} type="file" accept="image/*" className="hidden" data-testid="face-file" onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={pngRef} type="file" accept="image/png,image/webp" className="hidden" data-testid="face-png" onChange={(e) => pickCutout(e.target.files?.[0])} />
 
       <div className="flex min-h-0 flex-1 items-center justify-center px-6">
-        {photo ? (
+        {auto ? (
+          <div className="relative w-full max-w-[300px] rounded-3xl bg-[repeating-conic-gradient(#e9e2d6_0_25%,#f6f0e7_0_50%)] bg-[length:24px_24px]" style={{ aspectRatio: `${OUT_W} / ${OUT_H}` }}>
+            <canvas ref={autoRef} width={OUT_W} height={OUT_H} data-testid="face-auto" className="absolute inset-0 size-full" />
+          </div>
+        ) : photo ? (
           <div className="relative w-full max-w-[300px]" style={{ aspectRatio: `${OUT_W} / ${OUT_H}` }}>
             <canvas
               ref={canvasRef}
@@ -173,16 +237,32 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
           <div className="max-w-xs text-center">
             <p className="font-display text-2xl">Une photo de face</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Lumière du jour, visage bien de face, regard droit, cheveux dégagés si possible. La photo reste sur ce téléphone.
+              Lumière du jour, visage bien de face, regard droit, fond simple. Grimaces bienvenues : c&apos;est pour rire !
+              La photo reste sur ce téléphone.
             </p>
           </div>
         )}
       </div>
 
       <div className="space-y-3 border-t border-line bg-ivory px-4 pt-3 pb-[calc(0.8rem+var(--safe-bottom))]">
-        {photo && (
+        {msg && (
+          <p role="status" className="rounded-xl bg-blush/40 px-3 py-2 text-xs leading-snug">
+            {msg}
+          </p>
+        )}
+        {auto && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setAuto(null)}>
+              Retour au recadrage
+            </Button>
+            <Button size="sm" onClick={async () => onDone(await encodePng(auto))}>
+              Utiliser cette tête
+            </Button>
+          </div>
+        )}
+        {photo && !auto && (
           <>
-            <p className="text-xs leading-snug text-muted">Glissez la photo pour placer le visage dans l&apos;ovale, les yeux sur la ligne. Pincez pour zoomer.</p>
+            <p className="text-xs leading-snug text-muted">Placez le visage dans l&apos;ovale, les yeux sur la ligne, le menton en bas (glisser, pincer). « Valider » garde l&apos;ovale ; « Détourage auto » garde aussi les cheveux.</p>
             <label className="flex items-center gap-3 text-xs text-muted">
               Zoom
               <input type="range" min={0.5} max={6} step={0.05} value={zoom} aria-label="Zoom de la photo" onChange={(e) => setZoom(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
@@ -195,9 +275,14 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
               Bords adoucis
               <input type="range" min={0} max={40} value={feather} aria-label="Adoucissement de l'ovale" onChange={(e) => setFeather(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
             </label>
-            <Button variant="secondary" size="sm" className="w-full" icon={<Scissors className="size-4" />} onClick={openStudio}>
-              Détourer précisément (cheveux) au lieu de l&apos;ovale
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="blush" size="sm" icon={<Sparkles className="size-4" />} onClick={runAuto} disabled={busy}>
+                {busy ? "Détourage…" : "Détourage auto"}
+              </Button>
+              <Button variant="secondary" size="sm" icon={<Scissors className="size-4" />} onClick={openStudio}>
+                À la main
+              </Button>
+            </div>
           </>
         )}
         <div className="grid grid-cols-2 gap-2">
@@ -208,6 +293,11 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
             Galerie
           </Button>
         </div>
+        {!photo && (
+          <Button variant="ghost" size="sm" className="w-full" icon={<Upload className="size-4" />} onClick={() => pngRef.current?.click()}>
+            J&apos;ai déjà une photo détourée (PNG)
+          </Button>
+        )}
       </div>
     </div>
   );

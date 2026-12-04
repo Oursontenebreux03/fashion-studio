@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Aperçu « GitHub Pages » local
 /.subpath-preview/
+
+# moteur MediaPipe copié depuis node_modules au build
+/public/mediapipe/

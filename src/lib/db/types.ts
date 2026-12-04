@@ -177,10 +177,18 @@ export interface FittingLayer {
   z: number;
 }
 
+/**
+ * Tenue composée en cabine. Version 2 (« style » présent) : personnage à grosse tête.
+ * Les tenues de la 1re version (mannequin réaliste, « morph ») sont replacées automatiquement.
+ */
 export interface FittingLook {
-  morph: "fine" | "medium" | "curvy";
+  /** Ancienne cabine (mannequin réaliste). */
+  morph?: "fine" | "medium" | "curvy";
+  style?: "stick" | "doll";
+  characterId?: string;
   pose: "relaxed" | "open";
   skin: string;
   withFace: boolean;
+  head?: { x: number; y: number; w: number; rot: number };
   layers: FittingLayer[];
 }

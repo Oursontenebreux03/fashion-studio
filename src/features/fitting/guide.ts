@@ -24,7 +24,7 @@ export const GENERAL_TIPS = [
   "Lissez les plis : la cabine pose la photo telle quelle, elle ne repasse pas le tissu.",
 ];
 
-const SLEEVES = "Dépliez les manches vers le bas, en diagonale, écartées du buste d'environ 10° (pose « Bras le long ») ou 20° (pose « Bras écartés ») : comme les bras du mannequin.";
+const SLEEVES = "Dépliez les manches vers le bas, en diagonale, écartées du buste d'environ 10° (pose « Bras le long ») ou 30° (pose « Bras écartés ») : comme les bras du personnage.";
 
 const GUIDES: Record<Zone, PhotoGuide> = {
   top: {
@@ -46,7 +46,7 @@ const GUIDES: Record<Zone, PhotoGuide> = {
   pants: {
     title: "Pantalons et jeans",
     picto: "pants",
-    photo: ["Face avant visible, taille en haut bien droite.", "Jambes droites, parallèles et légèrement écartées (un doigt d'écart en bas), comme les jambes du mannequin.", "Sans revers ni ourlet replié, sauf si vous le portez ainsi."],
+    photo: ["Face avant visible, taille en haut bien droite.", "Jambes droites, parallèles et légèrement écartées (un doigt d'écart en bas), comme les jambes du personnage.", "Sans revers ni ourlet replié, sauf si vous le portez ainsi."],
     cutout: ["Détourez le pantalon entier.", "Indispensable : retirez le fond entre les deux jambes avec « Retirer l'intérieur »."],
   },
   shorts: {
@@ -78,7 +78,7 @@ const GUIDES: Record<Zone, PhotoGuide> = {
     picto: "shoes",
     photo: [
       "Les DEUX chaussures, côte à côte, vues de face (pointes vers vous), bien alignées à la même hauteur.",
-      "Écart d'environ un doigt entre elles, comme les pieds du mannequin.",
+      "Écart d'environ un doigt entre elles, comme les pieds du personnage.",
       "Téléphone à hauteur des chaussures, légèrement au-dessus : ni trop de dessus, ni de profil.",
     ],
     cutout: ["Gardez les deux chaussures dans la même photo.", "Retirez le fond entre elles avec « Retirer l'intérieur »."],
@@ -99,7 +99,7 @@ const GUIDES: Record<Zone, PhotoGuide> = {
     title: "Chapeaux, casquettes, bonnets",
     picto: "hat",
     photo: ["Vu de face, à hauteur du chapeau (pas du dessus).", "Casquette : visière vers vous. Chapeau : bord bien horizontal."],
-    cutout: ["Détourez le chapeau entier ; le visage de la cabine viendra dessous."],
+    cutout: ["Détourez le chapeau entier ; la cabine le pose sur la tête, à sa taille."],
   },
   glasses: {
     title: "Lunettes",

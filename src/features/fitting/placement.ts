@@ -4,7 +4,7 @@
  * type / nom), qui donne sa position, sa taille de départ et son niveau de superposition.
  */
 import type { OutfitSlot } from "@/lib/db";
-import { anchors, type MannequinSpec } from "./mannequin";
+import { anchors, type HeadBox, type MannequinSpec } from "./mannequin";
 
 export type Zone =
   | "top"
@@ -147,8 +147,15 @@ export interface Layer {
  * Emplacement automatique : l'image (proportions conservées) est inscrite dans la boîte
  * de sa zone, puis ancrée en haut (vêtements), en bas (chaussures) ou au centre.
  */
-export function autoPlace(zone: Zone, aspect: number, spec: Pick<MannequinSpec, "morph" | "pose">, itemText = ""): Omit<Layer, "itemId" | "zone" | "z"> {
-  const a = anchors(spec);
+export function autoPlace(
+  zone: Zone,
+  aspect: number,
+  spec: Pick<MannequinSpec, "style" | "pose">,
+  itemText = "",
+  head?: HeadBox,
+  headAspect?: number,
+): Omit<Layer, "itemId" | "zone" | "z"> {
+  const a = anchors(spec, head, headAspect);
   const t = norm(itemText);
   const long = has(t, ["longue", "long", "maxi", "midi"]);
   // Boîte : [x centre, haut, largeur max, hauteur max, ancrage vertical]
@@ -164,7 +171,7 @@ export function autoPlace(zone: Zone, aspect: number, spec: Pick<MannequinSpec, 
       box = { cx: 200, top: a.waist.y - 6, w: a.hipW + 36, h: a.ankle.y + 20 - a.waist.y, anchor: "top" };
       break;
     case "shorts":
-      box = { cx: 200, top: a.waist.y - 6, w: a.hipW + 40, h: 240, anchor: "top" };
+      box = { cx: 200, top: a.waist.y - 6, w: a.hipW + 36, h: a.knee.y - 10 - a.waist.y, anchor: "top" };
       break;
     case "skirt":
       box = { cx: 200, top: a.waist.y - 6, w: a.hipW + 70, h: (long ? a.ankle.y : a.knee.y + 20) - a.waist.y, anchor: "top" };
@@ -176,31 +183,34 @@ export function autoPlace(zone: Zone, aspect: number, spec: Pick<MannequinSpec, 
       box = { cx: 200, top: a.neck.y - 10, w: a.reach * 2, h: a.ankle.y + 20 - a.neck.y, anchor: "top" };
       break;
     case "shoes":
-      box = { cx: 200, top: a.feet.y - 70, w: a.feetW + 20, h: 92, anchor: "bottom" };
+      box = { cx: 200, top: a.feet.y - 56, w: a.feetW + 16, h: 72, anchor: "bottom" };
       break;
     case "bag-hand":
-      return fit({ cx: a.handR.x + 8, top: a.handR.y - 20, w: 120, h: 120, anchor: "top" }, aspect);
+      return fit({ cx: a.handR.x + 6, top: a.handR.y - 16, w: 96, h: 96, anchor: "top" }, aspect);
     case "bag-shoulder":
-      return fit({ cx: a.shoulderR.x + 26, top: a.shoulderR.y - 10, w: 150, h: 330, anchor: "top" }, aspect);
-    case "hat":
-      box = { cx: 200, top: a.headTop.y - 40, w: 120, h: 70, anchor: "bottom" };
-      break;
+      return fit({ cx: a.shoulderR.x + 22, top: a.shoulderR.y - 8, w: 110, h: 220, anchor: "top" }, aspect);
+    case "hat": {
+      // Le chapeau suit la tête (taille et position) : il couvre le haut du crâne.
+      const w = a.headW * 1.12;
+      const g = fit({ cx: a.head.x, top: 0, w, h: a.headH * 0.55, anchor: "top" }, aspect);
+      return { ...g, y: a.headTop.y + a.headH * 0.28 - g.w / aspect / 2 };
+    }
     case "glasses":
-      return { x: a.eyes.x, y: a.eyes.y, w: 78, rot: 0 };
+      return { x: a.eyes.x, y: a.eyes.y, w: a.headW * 0.86, rot: 0 };
     case "necklace":
-      return fitCenter({ x: 200, y: a.neck.y + 30 }, 90, 90, aspect);
+      return fitCenter({ x: 200, y: a.neck.y + 26 }, 70, 70, aspect);
     case "scarf":
-      return fitCenter({ x: 200, y: a.neck.y + 18 }, 120, 140, aspect);
+      return fitCenter({ x: 200, y: a.neck.y + 14 }, 96, 110, aspect);
     case "earring":
-      return fitCenter({ x: a.earR.x + 2, y: a.earR.y + 14 }, 18, 30, aspect);
+      return fitCenter({ x: a.earR.x, y: a.earR.y + a.headH * 0.12 }, a.headW * 0.12, a.headH * 0.16, aspect);
     case "watch":
-      return fitCenter({ x: a.wristL.x, y: a.wristL.y - 6 }, 30, 44, aspect);
+      return fitCenter({ x: a.wristL.x, y: a.wristL.y - 6 }, 24, 34, aspect);
     case "bracelet":
-      return fitCenter({ x: a.wristR.x, y: a.wristR.y - 6 }, 30, 30, aspect);
+      return fitCenter({ x: a.wristR.x, y: a.wristR.y - 6 }, 24, 24, aspect);
     case "ring":
-      return fitCenter({ x: a.handL.x, y: a.handL.y + 6 }, 14, 14, aspect);
+      return fitCenter({ x: a.handL.x, y: a.handL.y + 4 }, 12, 12, aspect);
     case "belt":
-      return fitCenter({ x: 200, y: a.waist.y + 8 }, a.waistW + 40, 36, aspect);
+      return fitCenter({ x: 200, y: a.waist.y + 6 }, a.waistW + 36, 28, aspect);
     default:
       return fitCenter({ x: 200, y: a.bustY + 40 }, 120, 120, aspect);
   }

@@ -17,7 +17,7 @@ export function PhotoGuideSheet({ open, zone, onClose }: { open: boolean; zone: 
           </div>
           <div>
             <p className="font-display text-xl leading-tight">{g.title}</p>
-            <p className="mt-1 text-xs text-muted">Seulement si vous voulez essayer cette pièce sur le mannequin.</p>
+            <p className="mt-1 text-xs text-muted">Seulement si vous voulez faire porter cette pièce à votre personnage.</p>
           </div>
         </div>
         <section>

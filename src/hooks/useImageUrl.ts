@@ -24,7 +24,12 @@ export function useImageUrl(imageId: string | undefined): string | undefined {
       .catch(() => {});
     return () => {
       cancelled = true;
-      if (url) URL.revokeObjectURL(url);
+      if (url) {
+        URL.revokeObjectURL(url);
+        // Oublie l'URL libérée : en revenant à la même image, on n'affiche pas une adresse morte.
+        const dead = url;
+        setState((s) => (s?.url === dead ? null : s));
+      }
     };
   }, [imageId]);
 

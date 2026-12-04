@@ -1,60 +1,64 @@
 /**
- * Mannequins de la cabine d'essayage : illustrations ORIGINALES de type « croquis de mode »,
- * générées en SVG à partir de quelques mesures. Chaque mannequin expose ses repères
- * (tête, épaules, taille, hanches, poignets, pieds…) pour placer automatiquement les articles.
+ * Personnages de la cabine : un PETIT corps (stickman ou petit mannequin) et une ÉNORME tête
+ * (votre photo, ou une tête dessinée). Illustrations originales générées en SVG.
+ * Chaque corps expose ses repères (épaules, taille, hanches, poignets, pieds…) pour placer
+ * automatiquement les articles ; la tête, elle, est un calque à part (taille libre).
  *
- * Repère : boîte 400 × 1000 (unités du mannequin), axe vertical au centre (x = 200).
+ * Repère : boîte 400 × 1000 (unités du personnage), axe vertical au centre (x = 200).
  */
 
-export type Morph = "fine" | "medium" | "curvy";
+export type BodyStyle = "stick" | "doll";
 export type Pose = "relaxed" | "open";
+export type HeadSize = "normal" | "big" | "huge";
 
 export interface MannequinSpec {
-  morph: Morph;
+  style: BodyStyle;
   pose: Pose;
+  /** Couleur du corps (stickman) ou teinte de peau (petit mannequin). */
   skin: string;
 }
 
-export const MORPHS: Array<{ id: Morph; label: string }> = [
-  { id: "fine", label: "Fine" },
-  { id: "medium", label: "Moyenne" },
-  { id: "curvy", label: "Ronde" },
+export const STYLES: Array<{ id: BodyStyle; label: string }> = [
+  { id: "stick", label: "Stickman" },
+  { id: "doll", label: "Petit mannequin" },
 ];
 
 export const POSES: Array<{ id: Pose; label: string; angle: number; hint: string }> = [
-  { id: "relaxed", label: "Bras le long", angle: 9, hint: "Idéale pour les hauts ajustés." },
-  { id: "open", label: "Bras écartés", angle: 20, hint: "Idéale pour les vestes et les manches amples." },
+  { id: "relaxed", label: "Bras le long", angle: 12, hint: "Idéale pour les hauts ajustés." },
+  { id: "open", label: "Bras écartés", angle: 30, hint: "Idéale pour les vestes, les sacs et les manches amples." },
 ];
 
 export const SKINS = ["#f3d6c2", "#e5b897", "#c98e6b", "#9a6446", "#6b4330"];
+export const BODY_COLORS = ["#2b2420", "#7a5d4b", "#c4497a", "#3b5b8c", "#4f7a5a", "#e5b897"];
+
+export const HEAD_SIZES: Array<{ id: HeadSize; label: string; w: number }> = [
+  { id: "normal", label: "Normale", w: 92 },
+  { id: "big", label: "Grosse", w: 170 },
+  { id: "huge", label: "Énorme", w: 250 },
+];
 
 export const STAGE = { w: 400, h: 1000 };
-
-interface Measures {
-  shoulder: number;
-  bust: number;
-  waist: number;
-  hip: number;
-  thigh: number;
-  knee: number;
-  arm: number;
-}
-
-const MEASURES: Record<Morph, Measures> = {
-  fine: { shoulder: 68, bust: 56, waist: 40, hip: 62, thigh: 27, knee: 17, arm: 13 },
-  medium: { shoulder: 76, bust: 64, waist: 49, hip: 72, thigh: 31, knee: 19, arm: 15 },
-  curvy: { shoulder: 82, bust: 76, waist: 62, hip: 88, thigh: 37, knee: 22, arm: 18 },
-};
+/** Proportions de la photo de visage recadrée (400 × 520) et de la tête dessinée. */
+export const FACE_ASPECT = 400 / 520;
 
 export interface Pt {
   x: number;
   y: number;
 }
 
+/** Tête posée sur le corps : centre, largeur, rotation (unités du personnage). */
+export interface HeadBox {
+  x: number;
+  y: number;
+  w: number;
+  rot: number;
+}
+
 export interface Anchors {
   headTop: Pt;
   head: Pt;
   headW: number;
+  headH: number;
   eyes: Pt;
   earL: Pt;
   earR: Pt;
@@ -79,27 +83,57 @@ export interface Anchors {
   reach: number;
 }
 
-const Y = { headTop: 38, head: 86, chin: 132, neckBottom: 162, shoulder: 172, bust: 245, waist: 335, hip: 415, crotch: 470, knee: 655, ankle: 862, sole: 905 };
-const ARM_LEN = 285;
+/** Hauteurs du petit corps (communes aux deux styles : une tenue passe de l'un à l'autre). */
+const Y = { neckTop: 412, neckBottom: 446, shoulder: 456, bust: 505, waist: 568, hip: 622, crotch: 652, knee: 790, ankle: 898, sole: 936 };
+const ARM_LEN = 178;
 
-/** Repères du mannequin (en unités du mannequin). */
-export function anchors(spec: Pick<MannequinSpec, "morph" | "pose">): Anchors {
-  const m = MEASURES[spec.morph];
+interface Measures {
+  shoulder: number;
+  bust: number;
+  waist: number;
+  hip: number;
+  thigh: number;
+  knee: number;
+  arm: number;
+}
+
+const MEASURES: Record<BodyStyle, Measures> = {
+  doll: { shoulder: 56, bust: 47, waist: 37, hip: 50, thigh: 21, knee: 14, arm: 11 },
+  stick: { shoulder: 48, bust: 40, waist: 34, hip: 40, thigh: 16, knee: 12, arm: 8 },
+};
+
+/** Position de départ de la tête : le menton se pose sur le cou. */
+export function defaultHead(size: HeadSize | number, aspect = FACE_ASPECT): HeadBox {
+  const w = typeof size === "number" ? size : (HEAD_SIZES.find((h) => h.id === size)?.w ?? 170);
+  const h = w / aspect;
+  return { x: 200, y: Math.round(Y.neckTop + 22 - h / 2), w, rot: 0 };
+}
+
+/** Taille de tête la plus proche (pour surligner le bon bouton). */
+export function headSizeOf(w: number): HeadSize {
+  return HEAD_SIZES.reduce((best, s) => (Math.abs(s.w - w) < Math.abs(best.w - w) ? s : best)).id;
+}
+
+/** Repères du corps et de la tête (en unités du personnage). */
+export function anchors(spec: Pick<MannequinSpec, "style" | "pose">, head: HeadBox = defaultHead("big"), aspect = FACE_ASPECT): Anchors {
+  const m = MEASURES[spec.style] ?? MEASURES.doll;
   const angle = ((POSES.find((p) => p.id === spec.pose)?.angle ?? 12) * Math.PI) / 180;
-  const sL = { x: 200 - m.shoulder, y: Y.shoulder + 6 };
-  const sR = { x: 200 + m.shoulder, y: Y.shoulder + 6 };
+  const sL = { x: 200 - m.shoulder, y: Y.shoulder + 4 };
+  const sR = { x: 200 + m.shoulder, y: Y.shoulder + 4 };
   const dx = Math.sin(angle) * ARM_LEN;
   const dy = Math.cos(angle) * ARM_LEN;
   const wristL = { x: sL.x - dx, y: sL.y + dy };
   const wristR = { x: sR.x + dx, y: sR.y + dy };
-  const legX = m.hip * 0.42;
+  const legX = m.hip * 0.45;
+  const hh = head.w / aspect;
   return {
-    headTop: { x: 200, y: Y.headTop },
-    head: { x: 200, y: Y.head },
-    headW: 70,
-    eyes: { x: 200, y: Y.head - 2 },
-    earL: { x: 166, y: Y.head + 8 },
-    earR: { x: 234, y: Y.head + 8 },
+    headTop: { x: head.x, y: head.y - hh / 2 },
+    head: { x: head.x, y: head.y },
+    headW: head.w,
+    headH: hh,
+    eyes: { x: head.x, y: head.y - hh * 0.07 },
+    earL: { x: head.x - head.w * 0.47, y: head.y + hh * 0.03 },
+    earR: { x: head.x + head.w * 0.47, y: head.y + hh * 0.03 },
     neck: { x: 200, y: Y.neckBottom },
     shoulderL: sL,
     shoulderR: sR,
@@ -111,13 +145,13 @@ export function anchors(spec: Pick<MannequinSpec, "morph" | "pose">): Anchors {
     hipW: m.hip * 2,
     knee: { x: 200, y: Y.knee },
     ankle: { x: 200, y: Y.ankle },
-    feet: { x: 200, y: Y.sole - 18 },
-    feetW: legX * 2 + 60,
+    feet: { x: 200, y: Y.sole - 14 },
+    feetW: legX * 2 + 54,
     wristL,
     wristR,
-    handL: { x: wristL.x - Math.sin(angle) * 14, y: wristL.y + Math.cos(angle) * 14 },
-    handR: { x: wristR.x + Math.sin(angle) * 14, y: wristR.y + Math.cos(angle) * 14 },
-    reach: m.shoulder + dx + 14,
+    handL: { x: wristL.x - Math.sin(angle) * 12, y: wristL.y + Math.cos(angle) * 12 },
+    handR: { x: wristR.x + Math.sin(angle) * 12, y: wristR.y + Math.cos(angle) * 12 },
+    reach: m.shoulder + dx + 12,
   };
 }
 
@@ -127,87 +161,115 @@ function shade(hex: string, f: number): string {
   return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => c(v).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** Bras : un trait effilé de l'épaule au poignet, puis la main. */
+const f1 = (n: number) => n.toFixed(1);
+
+/** Bras du petit mannequin : un trait effilé de l'épaule au poignet, puis la main. */
 function armPath(shoulder: Pt, wrist: Pt, hand: Pt, r0: number, r1: number): string {
   const ang = Math.atan2(wrist.y - shoulder.y, wrist.x - shoulder.x);
   const nx = -Math.sin(ang);
   const ny = Math.cos(ang);
   const elbow = { x: shoulder.x + (wrist.x - shoulder.x) * 0.48, y: shoulder.y + (wrist.y - shoulder.y) * 0.48 };
   const re = (r0 + r1) / 2 + 1;
-  const p = (pt: Pt, r: number, s: number) => `${(pt.x + nx * r * s).toFixed(1)} ${(pt.y + ny * r * s).toFixed(1)}`;
-  const deg = ((ang * 180) / Math.PI - 90).toFixed(1);
+  const p = (pt: Pt, r: number, s: number) => `${f1(pt.x + nx * r * s)} ${f1(pt.y + ny * r * s)}`;
+  const deg = f1((ang * 180) / Math.PI - 90);
   return `<path d="M ${p(shoulder, r0, 1)} Q ${p(elbow, re, 1.08)} ${p(wrist, r1, 1)} L ${p(wrist, r1, -1)} Q ${p(elbow, re, -1.08)} ${p(shoulder, r0, -1)} Z"/>
-    <ellipse cx="${hand.x.toFixed(1)}" cy="${hand.y.toFixed(1)}" rx="${(r1 + 2.5).toFixed(1)}" ry="${(r1 + 10).toFixed(1)}" transform="rotate(${deg} ${hand.x.toFixed(1)} ${hand.y.toFixed(1)})"/>`;
+    <ellipse cx="${f1(hand.x)}" cy="${f1(hand.y)}" rx="${f1(r1 + 2.5)}" ry="${f1(r1 + 8)}" transform="rotate(${deg} ${f1(hand.x)} ${f1(hand.y)})"/>`;
 }
 
-/** SVG complet et autonome du mannequin (aucune ressource externe : exportable en image). */
-export function mannequinSvg(spec: MannequinSpec, withFace = true): string {
-  const m = MEASURES[spec.morph];
+function dollSvg(spec: MannequinSpec): string {
+  const m = MEASURES.doll;
   const a = anchors(spec);
   const skin = spec.skin;
   const line = shade(skin, 0.72);
   const dark = shade(skin, 0.88);
   const light = shade(skin, 1.06);
-  const legX = m.hip * 0.42;
-
-  // Buste : épaules → poitrine → taille → hanches (courbes douces).
+  const legX = m.hip * 0.45;
   const S = m.shoulder;
-  const torso = `M ${200 - 13} ${Y.neckBottom - 4}
-    C ${200 - 20} ${Y.shoulder - 2} ${200 - S + 10} ${Y.shoulder - 4} ${200 - S} ${Y.shoulder + 8}
-    C ${200 - S - 4} ${Y.shoulder + 40} ${200 - m.bust - 2} ${Y.bust - 30} ${200 - m.bust} ${Y.bust}
-    C ${200 - m.bust + 2} ${Y.bust + 40} ${200 - m.waist - 2} ${Y.waist - 30} ${200 - m.waist} ${Y.waist}
-    C ${200 - m.waist + 2} ${Y.waist + 34} ${200 - m.hip - 2} ${Y.hip - 40} ${200 - m.hip} ${Y.hip}
-    C ${200 - m.hip + 2} ${Y.hip + 28} ${200 - legX - m.thigh} ${Y.crotch - 14} ${200 - legX - m.thigh + 2} ${Y.crotch + 10}
-    L ${200 + legX + m.thigh - 2} ${Y.crotch + 10}
-    C ${200 + legX + m.thigh} ${Y.crotch - 14} ${200 + m.hip - 2} ${Y.hip + 28} ${200 + m.hip} ${Y.hip}
-    C ${200 + m.hip + 2} ${Y.hip - 40} ${200 + m.waist - 2} ${Y.waist + 34} ${200 + m.waist} ${Y.waist}
-    C ${200 + m.waist + 2} ${Y.waist - 30} ${200 + m.bust - 2} ${Y.bust + 40} ${200 + m.bust} ${Y.bust}
-    C ${200 + m.bust + 2} ${Y.bust - 30} ${200 + S + 4} ${Y.shoulder + 40} ${200 + S} ${Y.shoulder + 8}
-    C ${200 + S - 10} ${Y.shoulder - 4} ${200 + 20} ${Y.shoulder - 2} ${200 + 13} ${Y.neckBottom - 4} Z`;
-
-  // Jambes : de la hanche à la cheville, puis le pied (vu de face).
+  const torso = `M ${200 - 11} ${Y.neckBottom - 4}
+    C ${200 - 18} ${Y.shoulder - 2} ${200 - S + 10} ${Y.shoulder - 4} ${200 - S} ${Y.shoulder + 8}
+    C ${200 - S - 3} ${Y.shoulder + 26} ${200 - m.bust - 2} ${Y.bust - 20} ${200 - m.bust} ${Y.bust}
+    C ${200 - m.bust + 2} ${Y.bust + 28} ${200 - m.waist - 2} ${Y.waist - 22} ${200 - m.waist} ${Y.waist}
+    C ${200 - m.waist + 2} ${Y.waist + 24} ${200 - m.hip - 2} ${Y.hip - 28} ${200 - m.hip} ${Y.hip}
+    C ${200 - m.hip + 2} ${Y.hip + 18} ${200 - legX - m.thigh} ${Y.crotch - 10} ${200 - legX - m.thigh + 2} ${Y.crotch + 8}
+    L ${200 + legX + m.thigh - 2} ${Y.crotch + 8}
+    C ${200 + legX + m.thigh} ${Y.crotch - 10} ${200 + m.hip - 2} ${Y.hip + 18} ${200 + m.hip} ${Y.hip}
+    C ${200 + m.hip + 2} ${Y.hip - 28} ${200 + m.waist - 2} ${Y.waist + 24} ${200 + m.waist} ${Y.waist}
+    C ${200 + m.waist + 2} ${Y.waist - 22} ${200 + m.bust - 2} ${Y.bust + 28} ${200 + m.bust} ${Y.bust}
+    C ${200 + m.bust + 2} ${Y.bust - 20} ${200 + S + 3} ${Y.shoulder + 26} ${200 + S} ${Y.shoulder + 8}
+    C ${200 + S - 10} ${Y.shoulder - 4} ${200 + 18} ${Y.shoulder - 2} ${200 + 11} ${Y.neckBottom - 4} Z`;
   const leg = (side: 1 | -1) => {
     const cx = 200 + side * legX;
     const inner = cx - side * m.thigh;
     const outer = cx + side * m.thigh;
-    return `M ${outer} ${Y.hip + 10}
-      C ${outer + side * 4} ${Y.crotch + 60} ${cx + side * (m.knee + 6)} ${Y.knee - 70} ${cx + side * m.knee} ${Y.knee}
-      C ${cx + side * (m.knee + 3)} ${Y.knee + 70} ${cx + side * 10} ${Y.ankle - 90} ${cx + side * 9} ${Y.ankle}
-      L ${cx + side * 12} ${Y.sole - 8} Q ${cx} ${Y.sole + 2} ${cx - side * 12} ${Y.sole - 8}
-      L ${cx - side * 8} ${Y.ankle}
-      C ${cx - side * 9} ${Y.ankle - 90} ${cx - side * (m.knee - 2)} ${Y.knee + 70} ${cx - side * (m.knee - 1)} ${Y.knee}
-      C ${cx - side * (m.knee + 2)} ${Y.knee - 60} ${inner} ${Y.crotch + 40} ${inner} ${Y.crotch + 6} Z`;
+    return `M ${outer} ${Y.hip + 8}
+      C ${outer + side * 3} ${Y.crotch + 46} ${cx + side * (m.knee + 5)} ${Y.knee - 50} ${cx + side * m.knee} ${Y.knee}
+      C ${cx + side * (m.knee + 2)} ${Y.knee + 50} ${cx + side * 9} ${Y.ankle - 60} ${cx + side * 8} ${Y.ankle}
+      L ${cx + side * 11} ${Y.sole - 7} Q ${cx} ${Y.sole + 2} ${cx - side * 11} ${Y.sole - 7}
+      L ${cx - side * 7} ${Y.ankle}
+      C ${cx - side * 8} ${Y.ankle - 60} ${cx - side * (m.knee - 2)} ${Y.knee + 50} ${cx - side * (m.knee - 1)} ${Y.knee}
+      C ${cx - side * (m.knee + 2)} ${Y.knee - 46} ${inner} ${Y.crotch + 30} ${inner} ${Y.crotch + 4} Z`;
   };
-
-  // La tête est toujours dessinée ; les traits du visage seulement sans photo de visage.
-  const head = `<ellipse cx="200" cy="${Y.head}" rx="33" ry="44" fill="url(#skin)" stroke="${line}" stroke-width="1.6"/>` + (withFace
-    ? `<path d="M 172 ${Y.head - 6} Q 186 ${Y.head - 10} 192 ${Y.head - 4} M 208 ${Y.head - 4} Q 214 ${Y.head - 10} 228 ${Y.head - 6}" fill="none" stroke="${line}" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
-       <path d="M 192 ${Y.head + 24} Q 200 ${Y.head + 28} 208 ${Y.head + 24}" fill="none" stroke="${line}" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>`
-    : "");
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${STAGE.w} ${STAGE.h}" width="${STAGE.w}" height="${STAGE.h}">
-  <defs>
+  return `<defs>
     <linearGradient id="skin" x1="0" x2="1" y1="0" y2="0">
       <stop offset="0" stop-color="${dark}"/><stop offset=".45" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>
     </linearGradient>
   </defs>
-  <ellipse cx="200" cy="${Y.sole + 6}" rx="${legX + 70}" ry="10" fill="#000" opacity=".07"/>
+  <ellipse cx="200" cy="${Y.sole + 6}" rx="${legX + 64}" ry="9" fill="#000" opacity=".08"/>
   <g fill="url(#skin)" stroke="${line}" stroke-width="1.6" stroke-linejoin="round">
-    ${armPath(a.shoulderL, a.wristL, a.handL, m.arm, m.arm * 0.55)}
-    ${armPath(a.shoulderR, a.wristR, a.handR, m.arm, m.arm * 0.55)}
+    ${armPath(a.shoulderL, a.wristL, a.handL, m.arm, m.arm * 0.6)}
+    ${armPath(a.shoulderR, a.wristR, a.handR, m.arm, m.arm * 0.6)}
     <path d="${leg(-1)}"/>
     <path d="${leg(1)}"/>
-    <path d="M 186 ${Y.chin - 8} L 186 ${Y.neckBottom + 2} L 214 ${Y.neckBottom + 2} L 214 ${Y.chin - 8} Z"/>
+    <path d="M 189 ${Y.neckTop} L 189 ${Y.neckBottom + 2} L 211 ${Y.neckBottom + 2} L 211 ${Y.neckTop} Z"/>
     <path d="${torso}"/>
   </g>
-  <!-- Bassin : masque la jonction buste / jambes (aucun trait parasite) -->
-  <path d="M ${200 - m.hip + 4} ${Y.hip - 6} L ${200 + m.hip - 4} ${Y.hip - 6} L ${200 + legX + m.thigh - 3} ${Y.crotch + 16} L ${200 + 6} ${Y.crotch + 16} Q 200 ${Y.crotch + 30} ${200 - 6} ${Y.crotch + 16} L ${200 - legX - m.thigh + 3} ${Y.crotch + 16} Z" fill="url(#skin)"/>
-  <path d="M ${200 - 6} ${Y.crotch + 22} Q 200 ${Y.crotch + 34} ${200 + 6} ${Y.crotch + 22}" fill="none" stroke="${line}" stroke-width="1.4" opacity=".7"/>
-  ${head}
+  <path d="M ${200 - m.hip + 4} ${Y.hip - 5} L ${200 + m.hip - 4} ${Y.hip - 5} L ${200 + legX + m.thigh - 3} ${Y.crotch + 13} L 206 ${Y.crotch + 13} Q 200 ${Y.crotch + 24} 194 ${Y.crotch + 13} L ${200 - legX - m.thigh + 3} ${Y.crotch + 13} Z" fill="url(#skin)"/>
+  <path d="M 194 ${Y.crotch + 18} Q 200 ${Y.crotch + 28} 206 ${Y.crotch + 18}" fill="none" stroke="${line}" stroke-width="1.4" opacity=".7"/>`;
+}
+
+function stickSvg(spec: MannequinSpec): string {
+  const a = anchors(spec);
+  const c = spec.skin;
+  const legX = MEASURES.stick.hip * 0.45;
+  const crotch = { x: 200, y: Y.crotch - 20 };
+  const footL = { x: 200 - legX - 4, y: Y.sole - 8 };
+  const footR = { x: 200 + legX + 4, y: Y.sole - 8 };
+  return `<ellipse cx="200" cy="${Y.sole + 6}" rx="${legX + 60}" ry="9" fill="#000" opacity=".08"/>
+  <g fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 200 ${Y.neckTop} L ${crotch.x} ${crotch.y}"/>
+    <path d="M ${f1(a.wristL.x)} ${f1(a.wristL.y)} L ${a.shoulderL.x} ${a.shoulderL.y} L ${a.shoulderR.x} ${a.shoulderR.y} L ${f1(a.wristR.x)} ${f1(a.wristR.y)}"/>
+    <path d="M ${footL.x} ${footL.y} L ${crotch.x} ${crotch.y} L ${footR.x} ${footR.y}"/>
+  </g>
+  <g fill="${c}">
+    <circle cx="${f1(a.handL.x)}" cy="${f1(a.handL.y)}" r="9"/>
+    <circle cx="${f1(a.handR.x)}" cy="${f1(a.handR.y)}" r="9"/>
+    <ellipse cx="${footL.x - 8}" cy="${footL.y + 4}" rx="15" ry="7"/>
+    <ellipse cx="${footR.x + 8}" cy="${footR.y + 4}" rx="15" ry="7"/>
+  </g>`;
+}
+
+/** SVG complet et autonome du corps (sans la tête : elle est un calque à part). */
+export function mannequinSvg(spec: MannequinSpec): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${STAGE.w} ${STAGE.h}" width="${STAGE.w}" height="${STAGE.h}">
+  ${spec.style === "stick" ? stickSvg(spec) : dollSvg(spec)}
 </svg>`;
 }
 
 /** URL utilisable dans <img> ou <image> (data URL : pas de mémoire à libérer). */
-export function mannequinDataUrl(spec: MannequinSpec, withFace = true): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(mannequinSvg(spec, withFace))}`;
+export function mannequinDataUrl(spec: MannequinSpec): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(mannequinSvg(spec))}`;
+}
+
+/** Tête dessinée (quand il n'y a pas de photo, ou qu'elle est masquée) : même cadrage 400 × 520. */
+export function cartoonHeadDataUrl(spec: MannequinSpec): string {
+  const skin = spec.style === "stick" ? "#fbf6ee" : spec.skin;
+  const line = spec.style === "stick" ? spec.skin : shade(spec.skin, 0.7);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520">
+  <ellipse cx="200" cy="262" rx="188" ry="248" fill="${skin}" stroke="${line}" stroke-width="10"/>
+  <circle cx="138" cy="232" r="20" fill="${line}"/><circle cx="262" cy="232" r="20" fill="${line}"/>
+  <circle cx="145" cy="225" r="6" fill="#fff"/><circle cx="269" cy="225" r="6" fill="#fff"/>
+  <ellipse cx="112" cy="318" rx="30" ry="18" fill="#e88a9c" opacity=".35"/><ellipse cx="288" cy="318" rx="30" ry="18" fill="#e88a9c" opacity=".35"/>
+  <path d="M 140 340 Q 200 400 260 340" fill="none" stroke="${line}" stroke-width="12" stroke-linecap="round"/>
+</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
