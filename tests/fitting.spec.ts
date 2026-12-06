@@ -292,3 +292,115 @@ test("cabine : détourage automatique de la tête, téléchargé une fois puis h
   await expect(page.getByTestId("layer-face")).toHaveAttribute("data-photo", "1", { timeout: 15_000 });
   expect(errors.filter((e) => !/wasm|WebAssembly|INFO|TensorFlow/i.test(e)), errors.join("\n")).toEqual([]);
 });
+
+test("cabine : corps réalistes, teintes de peau, réglage fin, retour à l'origine, mémoire locale (hors ligne)", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+  await openCabin(page);
+  const stage = page.getByTestId("stage");
+  const face = page.getByTestId("layer-face");
+  const exported = async () => {
+    const dl = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Image" }).click();
+    return sharp(await (await dl).path()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  };
+  type Shot = Awaited<ReturnType<typeof exported>>;
+  /** Couleur moyenne d'un petit carré, repéré depuis le bas et le centre de l'image (unités du personnage). */
+  const color = ({ data, info }: Shot, x: number, yStage: number) => {
+    const px = x * 2;
+    const py = info.height - (1000 - yStage) * 2;
+    const sum = [0, 0, 0];
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) for (let c = 0; c < 3; c++) sum[c] += data[((py + dy) * info.width + px + dx) * 3 + c] / 25;
+    return sum;
+  };
+  const gap = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  const THROAT = [200, 462] as const; // peau, sous le cou (femme moyenne)
+  const THIGH = [170, 760] as const; // tissu du legging
+
+  // Une cabine neuve s'ouvre sur un corps réaliste, dans sa couleur d'origine, en mode avion.
+  await expect(stage).toHaveAttribute("data-body", "femme-moyenne");
+  await expect(stage).toHaveAttribute("data-tone", "origine");
+  const original = await exported();
+
+  // Très foncée : la peau change, le vêtement non.
+  await page.getByRole("button", { name: "Personnage" }).click();
+  const tones = page.getByRole("group", { name: "Teinte de peau" });
+  await expect(tones.getByRole("button")).toHaveCount(7);
+  await tones.getByRole("button", { name: "Très foncée" }).click();
+  await expect(stage).toHaveAttribute("data-tone", "6");
+  await page.keyboard.press("Escape");
+  const darkest = await exported();
+  expect(color(original, ...THROAT)[0] - color(darkest, ...THROAT)[0]).toBeGreaterThan(80);
+  expect(gap(color(original, ...THIGH), color(darkest, ...THIGH))).toBeLessThan(2);
+
+  // Retour à l'origine : exactement la photo de départ.
+  await page.getByRole("button", { name: "Personnage" }).click();
+  await page.getByRole("button", { name: "Couleur d'origine" }).click();
+  await expect(stage).toHaveAttribute("data-tone", "origine");
+  await page.keyboard.press("Escape");
+  expect(Buffer.compare((await exported()).data, original.data)).toBe(0);
+
+  // Les 8 silhouettes ; la teinte (réglage fin compris) ne dépend pas du corps.
+  await page.getByRole("button", { name: "Personnage" }).click();
+  await page.getByRole("slider", { name: "Réglage fin de la teinte" }).fill("4.5");
+  await expect(page.getByTestId("tone-label")).toHaveText("Entre brune et foncée");
+  for (const [who, label, id] of [
+    ["Femme", "mince", "femme-mince"],
+    ["Femme", "ronde", "femme-ronde"],
+    ["Femme", "athlétique", "femme-athletique"],
+    ["Homme", "mince", "homme-mince"],
+    ["Homme", "moyen", "homme-moyen"],
+    ["Homme", "athlétique", "homme-athletique"],
+    ["Homme", "large", "homme-large"],
+  ]) {
+    await page.getByRole("button", { name: `${who}, ${label}` }).click();
+    await expect(stage).toHaveAttribute("data-body", id);
+    await expect(stage).toHaveAttribute("data-tone", "4.5");
+  }
+  await page.keyboard.press("Escape");
+
+  // Les vêtements se posent dessus, et la tenue garde le corps et la teinte.
+  await page.getByRole("button", { name: "Essayer T-shirt blanc" }).click();
+  await page.getByRole("button", { name: "OK" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("textbox", { name: "Nom de la tenue" }).fill("Look réaliste");
+  await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Tenue enregistrée")).toBeVisible();
+
+  // Préférences retrouvées après rechargement, toujours hors ligne.
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(stage).toHaveAttribute("data-body", "homme-large");
+  await expect(stage).toHaveAttribute("data-tone", "4.5");
+
+  // Ma photo remplace la tête du mannequin, en grand ; sans elle, la tête d'origine revient à sa place.
+  const own = await face.getAttribute("data-w");
+  await page.getByRole("button", { name: "Personnage" }).click();
+  await page.getByRole("button", { name: "Ajouter ma tête" }).click();
+  const head = await sharp({ create: { width: 300, height: 400, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: await sharp({ create: { width: 200, height: 260, channels: 4, background: "#e0b090" } }).png().toBuffer(), top: 70, left: 50 }])
+    .png()
+    .toBuffer();
+  await page.getByTestId("face-png").setInputFiles({ name: "tete.png", mimeType: "image/png", buffer: head });
+  await expect(face).toHaveAttribute("data-photo", "1");
+  await expect(face).toHaveAttribute("data-w", "170");
+  await page.getByRole("button", { name: "OK" }).click();
+  await page.getByRole("button", { name: "Personnage" }).click();
+  await page.getByText(/sinon la tête du mannequin/).click();
+  await expect(face).toHaveAttribute("data-photo", "0");
+  await expect(face).toHaveAttribute("data-w", own!);
+
+  // On change tout, puis on rouvre la tenue : corps et teinte reviennent.
+  await page.getByRole("button", { name: "Femme, mince" }).click();
+  await tones.getByRole("button", { name: "Très claire" }).click();
+  await expect(stage).toHaveAttribute("data-tone", "0");
+  await page.waitForTimeout(600);
+  await page.goto("/tenues/");
+  await page.getByRole("link", { name: "Ouvrir Look réaliste" }).click();
+  await page.getByRole("link", { name: "Ouvrir en cabine" }).click();
+  await expect(stage).toHaveAttribute("data-body", "homme-large");
+  await expect(stage).toHaveAttribute("data-tone", "4.5");
+  await expect(layer(page, "top")).toBeVisible();
+
+  expect(errors, errors.join("\n")).toEqual([]);
+});

@@ -184,7 +184,12 @@ export interface FittingLayer {
 export interface FittingLook {
   /** Ancienne cabine (mannequin réaliste). */
   morph?: "fine" | "medium" | "curvy";
-  style?: "stick" | "doll";
+  style?: "photo" | "stick" | "doll";
+  /** Corps photo et teinte de peau (style « photo » ; sans teinte : couleur d'origine). */
+  photoBody?: string;
+  tone?: number;
+  /** La tête affichée était celle du corps photo (pas une photo de visage). */
+  ownHead?: boolean;
   characterId?: string;
   pose: "relaxed" | "open";
   skin: string;

@@ -4,7 +4,7 @@
  * type / nom), qui donne sa position, sa taille de départ et son niveau de superposition.
  */
 import type { OutfitSlot } from "@/lib/db";
-import { anchors, type HeadBox, type MannequinSpec } from "./mannequin";
+import { anchors, type BodySpec, type HeadBox } from "./mannequin";
 
 export type Zone =
   | "top"
@@ -150,7 +150,7 @@ export interface Layer {
 export function autoPlace(
   zone: Zone,
   aspect: number,
-  spec: Pick<MannequinSpec, "style" | "pose">,
+  spec: BodySpec,
   itemText = "",
   head?: HeadBox,
   headAspect?: number,
@@ -183,7 +183,7 @@ export function autoPlace(
       box = { cx: 200, top: a.neck.y - 10, w: a.reach * 2, h: a.ankle.y + 20 - a.neck.y, anchor: "top" };
       break;
     case "shoes":
-      box = { cx: 200, top: a.feet.y - 56, w: a.feetW + 16, h: 72, anchor: "bottom" };
+      box = { cx: a.feet.x, top: a.feet.y - 56, w: a.feetW + 16, h: 72, anchor: "bottom" };
       break;
     case "bag-hand":
       return fit({ cx: a.handR.x + 6, top: a.handR.y - 16, w: 96, h: 96, anchor: "top" }, aspect);

@@ -5,9 +5,13 @@
  * automatiquement les articles ; la tête, elle, est un calque à part (taille libre).
  *
  * Repère : boîte 400 × 1000 (unités du personnage), axe vertical au centre (x = 200).
+ *
+ * Troisième corps : « photo » (voir photoBodies.ts), une vraie silhouette dont la tête d'origine est aussi
+ * un calque à part, remplacé par votre photo quand il y en a une.
  */
+import { photoBody, toStage, type PhotoBodyId } from "./photoBodies";
 
-export type BodyStyle = "stick" | "doll";
+export type BodyStyle = "photo" | "stick" | "doll";
 export type Pose = "relaxed" | "open";
 export type HeadSize = "normal" | "big" | "huge";
 
@@ -16,9 +20,17 @@ export interface MannequinSpec {
   pose: Pose;
   /** Couleur du corps (stickman) ou teinte de peau (petit mannequin). */
   skin: string;
+  /** Corps photo choisi (style « photo »). */
+  photo?: PhotoBodyId;
+  /** Corps photo affiché avec sa propre tête (pas de photo de visage). */
+  ownHead?: boolean;
 }
 
+/** Ce qu'il faut savoir du personnage pour placer la tête et les pièces. */
+export type BodySpec = Omit<MannequinSpec, "skin">;
+
 export const STYLES: Array<{ id: BodyStyle; label: string }> = [
+  { id: "photo", label: "Réaliste" },
   { id: "stick", label: "Stickman" },
   { id: "doll", label: "Petit mannequin" },
 ];
@@ -97,7 +109,7 @@ interface Measures {
   arm: number;
 }
 
-const MEASURES: Record<BodyStyle, Measures> = {
+const MEASURES: Record<"stick" | "doll", Measures> = {
   doll: { shoulder: 56, bust: 47, waist: 37, hip: 50, thigh: 21, knee: 14, arm: 11 },
   stick: { shoulder: 48, bust: 40, waist: 34, hip: 40, thigh: 16, knee: 12, arm: 8 },
 };
@@ -109,22 +121,51 @@ export function defaultHead(size: HeadSize | number, aspect = FACE_ASPECT): Head
   return { x: 200, y: Math.round(Y.neckTop + 22 - h / 2), w, rot: 0 };
 }
 
-/** Taille de tête la plus proche (pour surligner le bon bouton). */
-export function headSizeOf(w: number): HeadSize {
-  return HEAD_SIZES.reduce((best, s) => (Math.abs(s.w - w) < Math.abs(best.w - w) ? s : best)).id;
+/** Tête d'origine d'un corps photo, à sa place exacte (× k pour l'agrandir, le menton ne bouge pas). */
+export function ownHead(id: PhotoBodyId | undefined, k = 1): HeadBox {
+  const b = photoBody(id);
+  const r = toStage(b).rect(b.headBox);
+  return scaleHead({ x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, rot: 0 }, r.w * k, r.w / r.h, b.id);
 }
 
-/** Repères du corps et de la tête (en unités du personnage). */
-export function anchors(spec: Pick<MannequinSpec, "style" | "pose">, head: HeadBox = defaultHead("big"), aspect = FACE_ASPECT): Anchors {
-  const m = MEASURES[spec.style] ?? MEASURES.doll;
-  const angle = ((POSES.find((p) => p.id === spec.pose)?.angle ?? 12) * Math.PI) / 180;
-  const sL = { x: 200 - m.shoulder, y: Y.shoulder + 4 };
-  const sR = { x: 200 + m.shoulder, y: Y.shoulder + 4 };
-  const dx = Math.sin(angle) * ARM_LEN;
-  const dy = Math.cos(angle) * ARM_LEN;
-  const wristL = { x: sL.x - dx, y: sL.y + dy };
-  const wristR = { x: sR.x + dx, y: sR.y + dy };
-  const legX = m.hip * 0.45;
+export function ownHeadAspect(id: PhotoBodyId | undefined): number {
+  const [x0, y0, x1, y1] = photoBody(id).headBox;
+  return (x1 - x0) / (y1 - y0);
+}
+
+/** Agrandit la tête en gardant le menton posé sur le cou (`own` : tête d'origine de ce corps photo). */
+export function scaleHead(head: HeadBox, w: number, aspect: number, own?: PhotoBodyId): HeadBox {
+  // Menton, en fraction de la largeur / hauteur depuis le centre : les cheveux peuvent descendre plus bas.
+  let cx = 0;
+  let cy = 0.5;
+  if (own) {
+    const { headBox: h, face: f } = photoBody(own);
+    cx = ((f[0] + f[2]) / 2 - h[0]) / (h[2] - h[0]) - 0.5;
+    cy = (f[3] - h[1]) / (h[3] - h[1]) - 0.5;
+  }
+  const d = head.w - w;
+  return { ...head, x: head.x + cx * d, y: head.y + (cy * d) / aspect, w };
+}
+
+/** Tête de départ d'un personnage : la sienne (corps photo sans photo de visage), sinon une grosse tête. */
+export function startHead(spec: BodySpec, aspect = FACE_ASPECT, size: HeadSize | number = "big"): HeadBox {
+  return spec.style === "photo" && spec.ownHead ? ownHead(spec.photo) : defaultHead(size, aspect);
+}
+
+/** Tailles proposées : pour la tête d'origine d'un corps photo, « Normale » est sa taille naturelle. */
+export function headSizes(spec: BodySpec): Array<{ id: HeadSize; label: string; w: number }> {
+  if (spec.style !== "photo" || !spec.ownHead) return HEAD_SIZES;
+  const w = ownHead(spec.photo).w;
+  return HEAD_SIZES.map((s) => ({ ...s, w: w * (s.id === "normal" ? 1 : s.id === "big" ? 1.8 : 2.6) }));
+}
+
+/** Taille de tête la plus proche (pour surligner le bon bouton). */
+export function headSizeOf(w: number, sizes = HEAD_SIZES): HeadSize {
+  return sizes.reduce((best, s) => (Math.abs(s.w - w) < Math.abs(best.w - w) ? s : best)).id;
+}
+
+/** Repères de la tête affichée. */
+function headAnchors(head: HeadBox, aspect: number) {
   const hh = head.w / aspect;
   return {
     headTop: { x: head.x, y: head.y - hh / 2 },
@@ -134,6 +175,64 @@ export function anchors(spec: Pick<MannequinSpec, "style" | "pose">, head: HeadB
     eyes: { x: head.x, y: head.y - hh * 0.07 },
     earL: { x: head.x - head.w * 0.47, y: head.y + hh * 0.03 },
     earR: { x: head.x + head.w * 0.47, y: head.y + hh * 0.03 },
+  };
+}
+
+/** Repères d'un corps photo, mesurés sur l'image. */
+function photoAnchors(spec: BodySpec, head: HeadBox, aspect: number): Anchors {
+  const b = photoBody(spec.photo);
+  const t = toStage(b);
+  let h = headAnchors(head, aspect);
+  if (spec.ownHead) {
+    // Tête d'origine : chapeau et lunettes se règlent sur le visage, pas sur la chevelure.
+    const r = t.rect(b.headBox);
+    const k = head.w / r.w;
+    const at = (px: number, py: number) => ({ x: head.x + (t.x(px) - r.x - r.w / 2) * k, y: head.y + (t.y(py) - r.y - r.h / 2) * k });
+    const [x0, y0, x1, y1] = b.face;
+    const c = at((x0 + x1) / 2, (y0 + y1) / 2);
+    const w = (x1 - x0) * t.s * k;
+    h = { ...headAnchors({ ...c, w, rot: 0 }, (x1 - x0) / (y1 - y0)), eyes: at((x0 + x1) / 2, b.eyesY) };
+  }
+  const [shoulderL, shoulderR] = b.shoulders.map(t.pt);
+  const [wristL, wristR] = b.wrists.map(t.pt);
+  const [handL, handR] = b.hands.map(t.pt);
+  return {
+    ...h,
+    neck: { x: 200, y: t.y(b.collar) + 8 },
+    shoulderL,
+    shoulderR,
+    shoulderW: shoulderR.x - shoulderL.x,
+    bustY: t.y(b.collar + (b.waist[0] - b.collar) * 0.45),
+    waist: { x: 200, y: t.y(b.waist[0]) },
+    waistW: b.waist[1] * t.s,
+    hip: { x: 200, y: t.y(b.hip[0]) },
+    hipW: b.hip[1] * t.s * 1.22, // les pièces doivent couvrir la tenue neutre du mannequin
+    knee: { x: 200, y: t.y(b.knee) },
+    ankle: { x: 200, y: t.y(b.ankle) },
+    feet: { x: t.x((b.feet[0] + b.feet[1]) / 2), y: t.y(b.sole) - 14 },
+    feetW: (b.feet[1] - b.feet[0]) * t.s + 8,
+    wristL,
+    wristR,
+    handL,
+    handR,
+    reach: (b.span * t.s * 1.36) / 2,
+  };
+}
+
+/** Repères du corps et de la tête (en unités du personnage). */
+export function anchors(spec: BodySpec, head: HeadBox = defaultHead("big"), aspect = FACE_ASPECT): Anchors {
+  if (spec.style === "photo") return photoAnchors(spec, head, aspect);
+  const m = MEASURES[spec.style] ?? MEASURES.doll;
+  const angle = ((POSES.find((p) => p.id === spec.pose)?.angle ?? 12) * Math.PI) / 180;
+  const sL = { x: 200 - m.shoulder, y: Y.shoulder + 4 };
+  const sR = { x: 200 + m.shoulder, y: Y.shoulder + 4 };
+  const dx = Math.sin(angle) * ARM_LEN;
+  const dy = Math.cos(angle) * ARM_LEN;
+  const wristL = { x: sL.x - dx, y: sL.y + dy };
+  const wristR = { x: sR.x + dx, y: sR.y + dy };
+  const legX = m.hip * 0.45;
+  return {
+    ...headAnchors(head, aspect),
     neck: { x: 200, y: Y.neckBottom },
     shoulderL: sL,
     shoulderR: sR,

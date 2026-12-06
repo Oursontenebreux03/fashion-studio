@@ -44,7 +44,7 @@ console.log(`✓ ${flattened} fichiers de pré-chargement Next.js ajoutés sous 
 
 const { count, size, warnings } = await generateSW({
   globDirectory: outDir,
-  globPatterns: ["**/*.{html,txt,js,css,woff,woff2,png,svg,ico,webmanifest,json}"],
+  globPatterns: ["**/*.{html,txt,js,css,woff,woff2,png,webp,svg,ico,webmanifest,json}"],
   globIgnores: ["sw.js", "sw-head.js", "workbox-*.js", "mediapipe/**", "models/**"],
   // Détourage du visage (MediaPipe, ~15 Mo) : téléchargé à la première utilisation seulement,
   // puis conservé pour fonctionner hors ligne.

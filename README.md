@@ -109,6 +109,8 @@ Voir [docs/SAUVEGARDE-ET-MIGRATION.md](docs/SAUVEGARDE-ET-MIGRATION.md).
 
 **Évolution — cabine** (`/cabine/`, `src/features/fitting/`, onglet « Cabine » ; le Profil est le
 bouton rond en haut de l'accueil). Une poupée humoristique à habiller avec son dressing :
+- **corps réalistes** (`photoBodies.ts`, `skinTone.ts`) : 8 silhouettes photo, 7 teintes de peau, réglage fin et
+  retour à la couleur d'origine, calculés sur l'appareil (voir `docs/CORPS-PHOTO.md`) ;
 - **personnages** (`mannequin.ts`) : petit corps **stickman** (couleur au choix) ou **petit mannequin**
   (5 teintes de peau), 2 poses ; illustrations originales en SVG avec repères (épaules, taille,
   hanches, poignets, pieds…). **Plusieurs personnages** enregistrés, chacun avec sa tête ;

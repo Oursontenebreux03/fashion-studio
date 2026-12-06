@@ -7,7 +7,8 @@
 import { getDB, getSetting, setSetting, type FittingLayer, type FittingLook } from "@/lib/db";
 import type { EncodedImage } from "@/lib/images/process";
 import { uuid } from "@/lib/utils";
-import { defaultHead, FACE_ASPECT, SKINS, type BodyStyle, type HeadBox, type Pose } from "./mannequin";
+import { FACE_ASPECT, ownHeadAspect, SKINS, startHead, type BodySpec, type BodyStyle, type HeadBox, type Pose } from "./mannequin";
+import type { PhotoBodyId } from "./photoBodies";
 
 export const FITTING_KEY = "fittingRoom";
 
@@ -22,6 +23,10 @@ export interface Character {
   skin: string;
   /** Couleur du corps (stickman). */
   body: string;
+  /** Corps photo choisi (style « Réaliste »). */
+  photoBody?: PhotoBodyId;
+  /** Teinte de peau du corps photo : 0 (très claire) à 6 (très foncée). Absente = couleur d'origine. */
+  tone?: number;
   faceImageId?: string;
   /** Proportions (largeur / hauteur) de la photo de tête. */
   faceAspect?: number;
@@ -40,8 +45,14 @@ export interface FittingState {
   pendingItemIds?: string[];
 }
 
-export function newCharacter(name = "Moi", style: BodyStyle = "doll", id = uuid()): Character {
-  return { id, name, style, pose: "relaxed", skin: SKINS[1], body: "#2b2420", useFace: true, head: defaultHead("big") };
+export function newCharacter(name = "Moi", style: BodyStyle = "photo", id = uuid()): Character {
+  const c = { id, name, style, pose: "relaxed" as const, skin: SKINS[1], body: "#2b2420", photoBody: "femme-moyenne" as const, useFace: true };
+  return { ...c, head: startHead(bodySpec(c)) };
+}
+
+/** Corps du personnage, pour placer la tête et les pièces. */
+export function bodySpec(c: Pick<Character, "style" | "pose" | "photoBody" | "useFace" | "faceImageId">): BodySpec {
+  return { style: c.style, pose: c.pose, photo: c.photoBody, ownHead: c.style === "photo" && !(c.useFace && c.faceImageId) };
 }
 
 /** Couleur effective du corps (teinte de peau ou couleur du stickman). */
@@ -64,7 +75,8 @@ function migrate(raw: unknown): FittingState {
   if (old.version === 2 && old.characters?.length) return old as FittingState;
   // Premier personnage (identifiant fixe tant qu'il n'est pas enregistré). Reprise de l'ancienne
   // cabine : le visage et la teinte sont conservés, les pièces seront replacées.
-  const c = newCharacter("Moi", "doll", "moi");
+  // Une cabine neuve commence avec un corps réaliste.
+  const c = newCharacter("Moi", raw ? "doll" : "photo", "moi");
   c.pose = old.pose ?? "relaxed";
   c.skin = old.skin ?? c.skin;
   c.useFace = old.useFace ?? true;
@@ -127,7 +139,9 @@ export async function setFaceImage(characterId: string, img: EncodedImage): Prom
     const db = getDB();
     if (c.faceImageId) await db.images.delete(c.faceImageId);
     await db.images.add({ id, ownerId: characterId, kind: "face", blob: img.blob, mime: img.mime, width: img.width, height: img.height, createdAt: new Date().toISOString() });
-    const head = defaultHead(c.head.w, aspect);
+    // La tête d'origine d'un corps photo est petite : la photo arrive en « Grosse ».
+    const spec = bodySpec(c);
+    const head = startHead({ ...spec, ownHead: false }, aspect, spec.ownHead ? "big" : c.head.w);
     return { ...state, characters: state.characters.map((x) => (x.id === characterId ? { ...x, faceImageId: id, faceAspect: aspect, useFace: true, head } : x)) };
   }, "images");
 }
@@ -136,12 +150,13 @@ export async function removeFaceImage(characterId: string): Promise<void> {
   await mutate(async (state) => {
     const c = state.characters.find((x) => x.id === characterId);
     if (c?.faceImageId) await getDB().images.delete(c.faceImageId);
-    return { ...state, characters: state.characters.map((x) => (x.id === characterId ? { ...x, faceImageId: undefined, faceAspect: undefined, head: defaultHead(x.head.w) } : x)) };
+    return { ...state, characters: state.characters.map((x) => (x.id === characterId ? { ...x, faceImageId: undefined, faceAspect: undefined, head: startHead(bodySpec({ ...x, faceImageId: undefined }), FACE_ASPECT, x.head.w) } : x)) };
   }, "images");
 }
 
-/** Proportions de la tête affichée (photo ou tête dessinée). */
+/** Proportions de la tête affichée (photo, tête du corps photo ou tête dessinée). */
 export function headAspect(c: Character): number {
+  if (bodySpec(c).ownHead) return ownHeadAspect(c.photoBody);
   return c.useFace && c.faceImageId ? (c.faceAspect ?? FACE_ASPECT) : FACE_ASPECT;
 }
 

@@ -50,23 +50,30 @@ import {
   BODY_COLORS,
   cartoonHeadDataUrl,
   defaultHead,
-  HEAD_SIZES,
   headSizeOf,
+  headSizes,
   mannequinDataUrl,
+  ownHead,
   POSES,
+  scaleHead,
   SKINS,
   STAGE,
+  startHead,
   STYLES,
+  type BodySpec,
   type BodyStyle,
   type HeadBox,
   type MannequinSpec,
   type Pose,
 } from "./mannequin";
+import { bodyFiles, PHOTO_BODIES, photoBody, toStage } from "./photoBodies";
 import { PhotoGuideSheet } from "./PhotoGuideSheet";
 import { autoPlace, FACE_Z, GROUPS, replacedZones, Z, zoneOf, ZONE_LABELS, type Zone } from "./placement";
+import { TONES } from "./skinTone";
 import {
   activeOf,
   addCharacter,
+  bodySpec,
   colorOf,
   deleteCharacter,
   headAspect,
@@ -78,6 +85,7 @@ import {
   updateCharacter,
   type Character,
 } from "./store";
+import { usePhotoBody } from "./usePhotoBody";
 
 interface LayerImage {
   url: string;
@@ -90,9 +98,19 @@ type Sel = string | "face" | null;
 /** Accessoires qui suivent la tête quand on la déplace ou l'agrandit. */
 const HEAD_ZONES: Zone[] = ["hat", "glasses", "earring"];
 
+const TONE_GRADIENT = `linear-gradient(90deg, ${TONES.map((t) => `rgb(${t.rgb.join(",")})`).join(", ")})`;
+
+/** « Brune », « Entre Brune et Foncée », « Couleur d'origine ». */
+function toneLabel(tone: number | undefined): string {
+  if (tone === undefined) return "Couleur d'origine";
+  const i = Math.round(tone);
+  if (Math.abs(tone - i) < 0.01) return TONES[i].label;
+  return `Entre ${TONES[Math.floor(tone)].label.toLowerCase()} et ${TONES[Math.ceil(tone)].label.toLowerCase()}`;
+}
+
 /**
- * Cabine : un personnage humoristique (petit corps stickman ou petit mannequin + ÉNORME tête
- * avec votre photo) que l'on habille avec les vraies photos du dressing. Chaque pièce est posée
+ * Cabine : un personnage (corps réaliste à la teinte de peau réglable, stickman ou petit mannequin,
+ * avec votre photo en grosse tête) que l'on habille avec les vraies photos du dressing. Chaque pièce est posée
  * sur la bonne zone du corps, puis ajustable (glisser, pincer, tourner, avant / derrière).
  * Assemblage d'images 100 % local, hors connexion.
  */
@@ -120,11 +138,22 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
   const [ready, setReady] = useState(false);
   const loadedCharId = useRef<string | null>(null);
 
-  const spec: MannequinSpec = { style: char?.style ?? "doll", pose: char?.pose ?? "relaxed", skin: char ? colorOf(char) : SKINS[1] };
+  // Teinte en cours de réglage (affichée tout de suite, enregistrée juste après).
+  const [toneDraft, setToneDraft] = useState<{ id: string; tone: number | undefined } | null>(null);
+  const toneTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const spec: MannequinSpec = { ...(char ? bodySpec(char) : { style: "doll", pose: "relaxed" }), skin: char ? colorOf(char) : SKINS[1] };
+  const isPhoto = spec.style === "photo";
+  const tone = toneDraft && toneDraft.id === char?.id ? toneDraft.tone : char?.tone;
+  const photo = photoBody(spec.photo);
+  const { layers: photoLayers, failed: photoFailed } = usePhotoBody(isPhoto ? photo.id : undefined, tone);
+  const photoRect = toStage(photo).rect(photo.bodyBox);
+  const feetShadow = { cx: toStage(photo).x((photo.feet[0] + photo.feet[1]) / 2), rx: ((photo.feet[1] - photo.feet[0]) / 2) * toStage(photo).s + 14 };
   const showPhoto = Boolean(char?.useFace && char?.faceImageId && faceUrl);
   const hAspect = char ? headAspect(char) : 400 / 520;
   const headBox: HeadBox = head ?? char?.head ?? defaultHead("big");
-  const headSrc = showPhoto ? faceUrl! : cartoonHeadDataUrl(spec);
+  const headSrc = showPhoto ? faceUrl! : isPhoto ? (spec.ownHead ? photoLayers?.head : undefined) : cartoonHeadDataUrl(spec);
+  const sizes = headSizes(spec);
   const byId = engine?.byId;
 
   // La tête affichée suit le personnage actif (changement de personnage, nouvelle photo…).
@@ -171,7 +200,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
   );
 
   const place = useCallback(
-    (it: EngineItem, img: LayerImage | undefined, s: Pick<MannequinSpec, "style" | "pose">, h: HeadBox, asp: number): FittingLayer | null => {
+    (it: EngineItem, img: LayerImage | undefined, s: BodySpec, h: HeadBox, asp: number): FittingLayer | null => {
       if (!img) return null;
       const zone = zoneOf(it);
       return { itemId: it.id, zone, z: Z[zone], ...autoPlace(zone, img.aspect, s, `${it.subcategory ?? ""} ${it.name}`, h, asp) };
@@ -198,8 +227,15 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
             // Tenue de la cabine : on retrouve le personnage et la position de chaque pièce.
             const target = fit.characters.find((x) => x.id === look.characterId) ?? c;
             const patch: Partial<Character> = { style: look.style, pose: look.pose, useFace: look.withFace, ...(look.head ? { head: look.head } : {}) };
-            if (look.style === "stick") patch.body = look.skin;
+            if (look.style === "photo") {
+              patch.photoBody = photoBody(look.photoBody).id;
+              patch.tone = look.tone;
+              // La photo de visage a été ajoutée ou retirée depuis : la tête repart à sa place normale.
+              const now = { ...target, ...patch };
+              if (bodySpec(now).ownHead !== Boolean(look.ownHead)) patch.head = startHead(bodySpec(now), headAspect(now));
+            } else if (look.style === "stick") patch.body = look.skin;
             else patch.skin = look.skin;
+            setToneDraft(null);
             await updateCharacter(target.id, patch);
             await saveFitting({ activeId: target.id });
             c = { ...target, ...patch };
@@ -216,7 +252,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
         start = pieces
           .map((id) => engine.byId.get(id))
           .filter((x): x is EngineItem => Boolean(x))
-          .map((it) => place(it, imgs.get(it.id), c, h, headAspect(c)))
+          .map((it) => place(it, imgs.get(it.id), bodySpec(c), h, headAspect(c)))
           .filter((x): x is FittingLayer => Boolean(x));
       }
       await ensureImages(start.map((l) => l.itemId));
@@ -266,8 +302,8 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
 
   const setHeadWidth = (w: number) => {
     // On agrandit la tête en gardant le menton posé sur le cou.
-    const target = defaultHead(Math.max(50, Math.min(340, w)), hAspect);
-    moveHead({ ...target, x: headBox.x, y: Math.round(headBox.y + headBox.w / hAspect / 2 - target.w / hAspect / 2), rot: headBox.rot });
+    const min = spec.ownHead ? sizes[0].w * 0.8 : 50;
+    moveHead(scaleHead(headBox, Math.max(min, Math.min(340, w)), hAspect, spec.ownHead ? photo.id : undefined));
   };
 
   // ------------------------------------------------------------------ actions sur les pièces
@@ -306,7 +342,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
   const toFront = () => current && update(selected, { z: Math.max(FACE_Z, ...layers.filter((l) => l.itemId !== selected).map((l) => l.z)) + 1 });
   const toBack = () => current && update(selected, { z: Math.min(...layers.filter((l) => l.itemId !== selected).map((l) => l.z), 10) - 1 });
   const replace = () => {
-    if (selected === "face") return moveHead({ ...defaultHead(headBox.w, hAspect) });
+    if (selected === "face") return moveHead(spec.ownHead ? ownHead(photo.id, headBox.w / sizes[0].w) : defaultHead(headBox.w, hAspect));
     const it = current && byId?.get(current.itemId);
     const fresh = it && place(it, images.get(it.id), spec, headBox, hAspect);
     if (fresh) update(selected, { ...fresh, z: current!.z });
@@ -352,22 +388,38 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
     toast.show(missing ? `Tenue générée (${missing} pièce${missing > 1 ? "s" : ""} sans photo non affichée${missing > 1 ? "s" : ""}).` : "Tenue générée.");
   };
 
-  /** Replace toutes les pièces (hors tête) pour un nouveau corps ou une nouvelle pose. */
-  const replaceAll = (s: Pick<MannequinSpec, "style" | "pose">) => {
+  /** Replace toutes les pièces pour un nouveau corps, une nouvelle pose ou une autre tête. */
+  const replaceAll = (s: BodySpec, h: HeadBox, asp: number) => {
     if (!layers.length || !byId) return;
     setLayers((ls) =>
       ls.map((l) => {
         const it = byId.get(l.itemId);
-        const fresh = it && place(it, images.get(l.itemId), s, headBox, hAspect);
+        const fresh = it && place(it, images.get(l.itemId), s, h, asp);
         return fresh ? { ...fresh, z: l.z } : l;
       }),
     );
   };
 
-  const changeChar = async (patch: Partial<Pick<Character, "style" | "pose" | "skin" | "body" | "useFace" | "name">>) => {
+  const changeChar = async (patch: Partial<Pick<Character, "style" | "pose" | "skin" | "body" | "useFace" | "name" | "photoBody">>) => {
     if (!char) return;
-    await updateCharacter(char.id, patch);
-    if (patch.style || patch.pose) replaceAll({ style: patch.style ?? char.style, pose: patch.pose ?? char.pose });
+    const next = { ...char, ...patch };
+    const s = bodySpec(next);
+    let h = headBox;
+    // La tête d'origine d'un corps photo a sa propre place ; les autres têtes gardent la leur.
+    if (s.ownHead) h = spec.ownHead ? (next.photoBody !== char.photoBody ? ownHead(next.photoBody, headBox.w / sizes[0].w) : headBox) : startHead(s);
+    else if (spec.ownHead) h = startHead(s, headAspect(next));
+    if (h !== headBox) setHead(h);
+    await updateCharacter(char.id, h === headBox ? patch : { ...patch, head: h });
+    if (h !== headBox || patch.style || patch.pose || patch.photoBody) replaceAll(s, h, headAspect(next));
+  };
+
+  /** Teinte de peau du corps photo (sans valeur : couleur d'origine). */
+  const setTone = (value: number | undefined) => {
+    if (!char) return;
+    const id = char.id;
+    setToneDraft({ id, tone: value });
+    clearTimeout(toneTimer.current);
+    toneTimer.current = setTimeout(() => updateCharacter(id, { tone: value }), 150);
   };
 
   const switchChar = async (id: string) => {
@@ -380,7 +432,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
       setLayers((ls) =>
         ls.map((l) => {
           const it = byId.get(l.itemId);
-          const fresh = it && place(it, images.get(l.itemId), next, next.head, headAspect(next));
+          const fresh = it && place(it, images.get(l.itemId), bodySpec(next), next.head, headAspect(next));
           return fresh ? { ...fresh, z: l.z } : l;
         }),
       );
@@ -394,7 +446,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
     const id = await saveFittingOutfit({
       id: editingOutfit?.id,
       name: saveName,
-      look: { style: spec.style, characterId: char.id, pose: spec.pose, skin: spec.skin, withFace: char.useFace, head: headBox, layers },
+      look: { style: spec.style, characterId: char.id, pose: spec.pose, skin: spec.skin, withFace: char.useFace, head: headBox, layers, ...(isPhoto ? { photoBody: photo.id, tone, ownHead: spec.ownHead } : {}) },
       slots,
     });
     await updateCharacter(char.id, { head: headBox });
@@ -404,6 +456,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
   };
 
   const exportImage = async () => {
+    if (isPhoto && !photoLayers) return toast.show("Le mannequin se prépare, réessayez dans un instant.");
     const scale = 2;
     // On recadre l'image autour du personnage (la tête peut être petite ou énorme).
     const top = Math.max(0, Math.min(headBox.y - headBox.w / hAspect / 2, ...layers.map((l) => l.y - l.w / (images.get(l.itemId)?.aspect ?? 1) / 2)) - 30);
@@ -425,10 +478,17 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
       ctx.drawImage(img, -w / 2, -h / 2, w, h);
       ctx.restore();
     };
-    await draw(mannequinDataUrl(spec), STAGE.w / 2, STAGE.h / 2, STAGE.w, STAGE.h);
+    if (isPhoto) {
+      ctx.fillStyle = "rgba(0,0,0,.08)";
+      ctx.beginPath();
+      ctx.ellipse(feetShadow.cx, 936, feetShadow.rx, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      await draw(photoLayers!.body, photoRect.x + photoRect.w / 2, photoRect.y + photoRect.h / 2, photoRect.w, photoRect.h);
+    } else await draw(mannequinDataUrl(spec), STAGE.w / 2, STAGE.h / 2, STAGE.w, STAGE.h);
     for (const e of entries) {
-      if (e.kind === "face") await draw(headSrc, headBox.x, headBox.y, headBox.w, headBox.w / hAspect, headBox.rot);
-      else {
+      if (e.kind === "face") {
+        if (headSrc) await draw(headSrc, headBox.x, headBox.y, headBox.w, headBox.w / hAspect, headBox.rot);
+      } else {
         const img = images.get(e.layer.itemId);
         if (img) await draw(img.url, e.layer.x, e.layer.y, e.layer.w, e.layer.w / img.aspect, e.layer.rot);
       }
@@ -540,7 +600,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
   const selItem = current && byId?.get(current.itemId);
   const selImg = current && images.get(current.itemId);
   const headH = headBox.w / hAspect;
-  const sizeId = headSizeOf(headBox.w);
+  const sizeId = headSizeOf(headBox.w, sizes);
   // Cadrage automatique autour du personnage (petite ou énorme tête), figé pendant un geste.
   const liveTop = Math.max(0, Math.floor((Math.min(headBox.y - headH / 2, ...layers.map((l) => l.y - l.w / (images.get(l.itemId)?.aspect ?? 1) / 2)) - 40) / 20) * 20);
   const vTop = frozenTop ?? liveTop;
@@ -568,12 +628,20 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
             style={{ touchAction: "none" }}
             data-testid="stage"
             data-style={spec.style}
+            data-body={isPhoto ? photoLayers?.id : undefined}
+            data-tone={isPhoto && photoLayers ? (photoLayers.tone ?? "origine") : undefined}
             onPointerDown={onStageDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <image href={mannequinDataUrl(spec)} x={0} y={0} width={STAGE.w} height={STAGE.h} pointerEvents="none" />
+            {!isPhoto && <image href={mannequinDataUrl(spec)} x={0} y={0} width={STAGE.w} height={STAGE.h} pointerEvents="none" />}
+            {isPhoto && photoLayers && (
+              <>
+                <ellipse cx={feetShadow.cx} cy={936} rx={feetShadow.rx} ry={9} fill="#000" opacity={0.08} />
+                <image href={photoLayers.body} x={photoRect.x} y={photoRect.y} width={photoRect.w} height={photoRect.h} preserveAspectRatio="none" pointerEvents="none" data-testid="photo-body" />
+              </>
+            )}
             {entries.map((e) => {
               if (e.kind === "face") {
                 return (
@@ -588,7 +656,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
                     data-w={Math.round(headBox.w)}
                     style={{ cursor: "move" }}
                   >
-                    <image href={headSrc} x={-headBox.w / 2} y={-headH / 2} width={headBox.w} height={headH} preserveAspectRatio="none" />
+                    {headSrc && <image href={headSrc} x={-headBox.w / 2} y={-headH / 2} width={headBox.w} height={headH} preserveAspectRatio="none" />}
                     {selected === "face" && <rect x={-headBox.w / 2} y={-headH / 2} width={headBox.w} height={headH} fill="none" stroke="#c4497a" strokeWidth={2} strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />}
                   </g>
                 );
@@ -624,6 +692,11 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
           >
             <ScanFace className="size-4" /> Tête
           </button>
+          {isPhoto && !photoLayers && (
+            <p role="status" className="absolute inset-x-0 bottom-4 text-center text-xs text-muted">
+              {photoFailed ? "Image du mannequin introuvable. Connectez-vous une fois à Internet, puis rouvrez la cabine." : "Préparation du mannequin…"}
+            </p>
+          )}
         </div>
 
         {/* Réglages de l'élément sélectionné */}
@@ -636,7 +709,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
               </button>
             </div>
             <div className="mb-2 grid grid-cols-3 gap-1.5" role="group" aria-label="Taille de la tête">
-              {HEAD_SIZES.map((s) => (
+              {sizes.map((s) => (
                 <ChoiceChip key={s.id} selected={sizeId === s.id} onClick={() => setHeadWidth(s.w)}>
                   {s.label}
                 </ChoiceChip>
@@ -646,7 +719,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
               Taille
               <input
                 type="range"
-                min={50}
+                min={spec.ownHead ? Math.round(sizes[0].w * 0.8) : 50}
                 max={340}
                 value={Math.round(headBox.w)}
                 aria-label="Taille de la tête"
@@ -798,30 +871,98 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
               <p className="eyebrow mb-2">Corps</p>
               <Segmented<BodyStyle> label="Corps" value={char.style} onChange={(s) => changeChar({ style: s })} options={STYLES.map((s) => ({ value: s.id, label: s.label }))} />
             </div>
-            <div>
-              <p className="eyebrow mb-2">Pose</p>
-              <Segmented<Pose> label="Pose" value={char.pose} onChange={(p) => changeChar({ pose: p })} options={POSES.map((p) => ({ value: p.id, label: p.label }))} />
-              <p className="mt-1 text-xs text-muted">{POSES.find((p) => p.id === char.pose)?.hint}</p>
-            </div>
-            <div>
-              <p className="eyebrow mb-2">{char.style === "stick" ? "Couleur du corps" : "Teinte de peau"}</p>
-              <div className="flex flex-wrap gap-3" role="group" aria-label={char.style === "stick" ? "Couleur du corps" : "Teinte de peau"}>
-                {(char.style === "stick" ? BODY_COLORS : SKINS).map((s, i) => {
-                  const on = (char.style === "stick" ? char.body : char.skin) === s;
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-label={`Couleur ${i + 1}`}
-                      aria-pressed={on}
-                      onClick={() => changeChar(char.style === "stick" ? { body: s } : { skin: s })}
-                      className={cn("size-10 rounded-full border", on ? "ring-2 ring-ink ring-offset-2 ring-offset-ivory" : "border-black/10")}
-                      style={{ background: s }}
+            {isPhoto ? (
+              <>
+                <div>
+                  <p className="eyebrow mb-2">Silhouette</p>
+                  {(["Femme", "Homme"] as const).map((who) => (
+                    <div key={who} className="mb-2 grid grid-cols-4 gap-2" role="group" aria-label={who}>
+                      {PHOTO_BODIES.filter((b) => b.who === who).map((b) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          aria-label={`${who}, ${b.label.toLowerCase()}`}
+                          aria-pressed={photo.id === b.id}
+                          onClick={() => changeChar({ photoBody: b.id })}
+                          className={cn("rounded-2xl border p-1.5 text-center text-[11px] transition-colors", photo.id === b.id ? "border-ink bg-blush/40" : "border-line bg-ivory text-muted")}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- vignette locale, export statique */}
+                          <img src={bodyFiles(b.id).mini} alt="" width={108} height={263} className="mx-auto h-28 w-auto" />
+                          {b.label}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <p className="eyebrow">Teinte de peau</p>
+                    <span className="text-xs text-muted" data-testid="tone-label">
+                      {toneLabel(tone)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-7 gap-2" role="group" aria-label="Teinte de peau">
+                    {TONES.map((t, i) => (
+                      <button
+                        key={t.label}
+                        type="button"
+                        aria-label={t.label}
+                        title={t.label}
+                        aria-pressed={tone === i}
+                        onClick={() => setTone(i)}
+                        className={cn("mx-auto aspect-square w-full max-w-10 rounded-full border", tone === i ? "ring-2 ring-ink ring-offset-2 ring-offset-ivory" : "border-black/10")}
+                        style={{ background: `rgb(${t.rgb.join(",")})` }}
+                      />
+                    ))}
+                  </div>
+                  <label className="mt-3 flex items-center gap-3 text-xs text-muted">
+                    Réglage fin
+                    <input
+                      type="range"
+                      min={0}
+                      max={TONES.length - 1}
+                      step={0.05}
+                      value={tone ?? 2}
+                      aria-label="Réglage fin de la teinte"
+                      aria-valuetext={toneLabel(tone)}
+                      onChange={(e) => setTone(Number(e.target.value))}
+                      className={cn("h-2 flex-1 appearance-none rounded-full accent-[var(--mocha)]", tone === undefined && "opacity-60")}
+                      style={{ background: TONE_GRADIENT }}
                     />
-                  );
-                })}
-              </div>
-            </div>
+                  </label>
+                  <Button size="sm" variant="ghost" className="mt-2" icon={<Undo2 className="size-4" />} disabled={tone === undefined} onClick={() => setTone(undefined)}>
+                    Couleur d&apos;origine
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <p className="eyebrow mb-2">Pose</p>
+                  <Segmented<Pose> label="Pose" value={char.pose} onChange={(p) => changeChar({ pose: p })} options={POSES.map((p) => ({ value: p.id, label: p.label }))} />
+                  <p className="mt-1 text-xs text-muted">{POSES.find((p) => p.id === char.pose)?.hint}</p>
+                </div>
+                <div>
+                  <p className="eyebrow mb-2">{char.style === "stick" ? "Couleur du corps" : "Teinte de peau"}</p>
+                  <div className="flex flex-wrap gap-3" role="group" aria-label={char.style === "stick" ? "Couleur du corps" : "Teinte de peau"}>
+                    {(char.style === "stick" ? BODY_COLORS : SKINS).map((s, i) => {
+                      const on = (char.style === "stick" ? char.body : char.skin) === s;
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          aria-label={`Couleur ${i + 1}`}
+                          aria-pressed={on}
+                          onClick={() => changeChar(char.style === "stick" ? { body: s } : { skin: s })}
+                          className={cn("size-10 rounded-full border", on ? "ring-2 ring-ink ring-offset-2 ring-offset-ivory" : "border-black/10")}
+                          style={{ background: s }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
             <div className="rounded-2xl border border-line p-3">
               <p className="eyebrow mb-2">Ma tête</p>
               <div className="flex items-center gap-3">
@@ -844,7 +985,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
                   )}
                 </div>
               </div>
-              {char.faceImageId && <ToggleRow label="Afficher ma photo (sinon tête dessinée)" checked={char.useFace} onChange={(v) => changeChar({ useFace: v })} />}
+              {char.faceImageId && <ToggleRow label={isPhoto ? "Afficher ma photo (sinon la tête du mannequin)" : "Afficher ma photo (sinon tête dessinée)"} checked={char.useFace} onChange={(v) => changeChar({ useFace: v })} />}
               <p className="mt-1 text-[11px] leading-relaxed text-muted">
                 Votre photo reste sur ce téléphone, elle n&apos;est jamais envoyée sur Internet. Elle fait partie de vos sauvegardes ZIP :
                 ne partagez pas ces fichiers à la légère.
@@ -890,7 +1031,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
         }}
       >
         {confirm === "face"
-          ? "La photo sera effacée de ce téléphone. Le personnage retrouvera une tête dessinée."
+          ? `La photo sera effacée de ce téléphone. Le personnage retrouvera ${isPhoto ? "la tête du mannequin" : "une tête dessinée"}.`
           : "Le personnage et sa photo seront effacés de ce téléphone. Les tenues enregistrées sont conservées."}
       </ConfirmSheet>
 
