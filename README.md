@@ -27,6 +27,8 @@ Tester sur téléphone : voir [docs/TESTER-SUR-TELEPHONE.md](docs/TESTER-SUR-TEL
 - fiche complète : catégorie, type, couleurs, saisons, styles, matière, marque, taille, prix,
   notes, favori, exclusion du générateur, compteur « porté », coût par utilisation ;
 - galerie avec recherche, catégories, types, filtres (couleur, saison, style, favoris) et tris ;
+- **glisser-déposer depuis Photos** (iPhone) : le vêtement détouré par l’iPhone, déposé sur n’importe quelle page,
+  est converti sur place en PNG transparent et enregistré aussitôt (`src/lib/images/incoming.ts`, `GarmentDrop.tsx`) ;
 - **détourage local** : retrait automatique d'un fond uni, puis gomme / pinceau, annulation ;
 - catégories personnalisables (renommer, créer, ordonner, types, rôle dans une tenue) ;
 - **sauvegarde / restauration ZIP** avec contrôle d'intégrité SHA-256, copie de sécurité

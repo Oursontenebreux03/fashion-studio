@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { exportCutout, fullMask, keptRatio, paintMask, removeUniformBackground, type Mask } from "@/lib/images/cutout";
+import { alphaMask } from "@/lib/images/incoming";
 import { context2d, drawScaled, loadImage, MAX_CUTOUT, type EncodedImage } from "@/lib/images/process";
 import { cn } from "@/lib/utils";
 import { dist, distToSegment, fitView, polygonArea, simplify, toImage, toScreen, zoomAt, type Pt, type View } from "./geometry";
@@ -32,6 +33,8 @@ interface Work {
   sourceCanvas: HTMLCanvasElement;
   rgba: ImageData; // photo + opacité du masque
   masked: HTMLCanvasElement;
+  /** Masque de départ : tout, ou l'opacité d'origine si l'image arrive déjà détourée. */
+  base: Mask;
 }
 
 interface Contour {
@@ -82,6 +85,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
 
   const [ready, setReady] = useState(false);
   const [started, setStarted] = useState(false);
+  const [preCut, setPreCut] = useState(false); // image reçue avec un fond déjà transparent
   const [error, setError] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>("lasso");
   const [mode, setMode] = useState<ContourMode>("keep");
@@ -241,7 +245,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
     const d = wk.rgba.data;
     for (let y = Y0; y <= Y1; y++) {
       let i = y * wk.w + X0;
-      for (let x = X0; x <= X1; x++, i++) d[i * 4 + 3] = m[i];
+      for (let x = X0; x <= X1; x++, i++) d[i * 4 + 3] = Math.min(m[i], wk.source[i * 4 + 3]);
     }
     context2d(wk.masked).putImageData(wk.rgba, 0, 0, X0, Y0, X1 - X0 + 1, Y1 - Y0 + 1);
   }, []);
@@ -340,8 +344,14 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
         masked.width = w;
         masked.height = h;
         if (cancelled) return;
-        work.current = { w, h, source: data.data.slice(), sourceCanvas, rgba: data, masked };
-        mask.current = fullMask(w, h);
+        work.current = { w, h, source: data.data.slice(), sourceCanvas, rgba: data, masked, base: alphaMask(data.data) ?? fullMask(w, h) };
+        mask.current = work.current.base.slice();
+        if (alphaMask(work.current.source)) {
+          // Déjà détouré : seules des retouches sont utiles, et le fond uni n'existe plus.
+          setPreCut(true);
+          setStarted(true);
+          setTool("erase");
+        }
         recomposite();
         const box = boxRef.current!;
         view.current = fitView(w, h, box.clientWidth, box.clientHeight);
@@ -644,7 +654,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
     const wk = work.current;
     if (!wk) return;
     pushHistory();
-    mask.current = fullMask(wk.w, wk.h);
+    mask.current = wk.base.slice();
     contour.current = EMPTY_CONTOUR;
     selected.current = null;
     recomposite();
@@ -914,7 +924,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
         <ToolBtn label="Points" active={tool === "points"} onClick={() => setTool("points")} icon={<Waypoints />} />
         <ToolBtn label="Gomme" active={tool === "erase"} onClick={() => setTool("erase")} icon={<Eraser />} />
         <ToolBtn label="Pinceau" active={tool === "restore"} onClick={() => setTool("restore")} icon={<Brush />} />
-        <ToolBtn label="Fond uni" active={tool === "auto"} onClick={() => setTool("auto")} icon={<Wand />} />
+        {!preCut && <ToolBtn label="Fond uni" active={tool === "auto"} onClick={() => setTool("auto")} icon={<Wand />} />}
         <button type="button" onClick={resetAll} disabled={!ready} className="flex w-12 flex-col items-center gap-0.5 py-2 text-[10px] text-muted">
           <span className="text-base leading-5">↺</span>
           Tout rétablir

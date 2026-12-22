@@ -21,7 +21,7 @@ export interface EncodedImage {
   height: number;
 }
 
-/** Charge un fichier image (JPEG, PNG, WebP… ; iPhone convertit le HEIC en JPEG). */
+/** Charge un fichier image (JPEG, PNG, WebP… et HEIC sur iPhone, que Safari sait décoder). */
 export async function loadImage(blob: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(blob);
   try {

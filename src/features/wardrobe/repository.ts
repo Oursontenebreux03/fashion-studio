@@ -4,6 +4,7 @@
  * soit tout est enregistré, soit rien.
  */
 import { getDB, type ImageKind, type Season, type StoredImage, type WardrobeItem } from "@/lib/db";
+import { getColor } from "@/lib/colors";
 import { makeThumbnail, type EncodedImage } from "@/lib/images/process";
 import { todayISODate, uuid } from "@/lib/utils";
 
@@ -23,6 +24,30 @@ export interface ItemFields {
   notes?: string;
   favorite: boolean;
   excluded: boolean;
+}
+
+export const EMPTY_ITEM: ItemFields = {
+  name: "",
+  categoryId: "",
+  subcategory: undefined,
+  primaryColor: "",
+  secondaryColors: [],
+  seasons: [],
+  material: "",
+  styles: [],
+  brand: "",
+  size: "",
+  price: undefined,
+  notes: "",
+  favorite: false,
+  excluded: false,
+};
+
+/** Nom proposé tant que l'utilisatrice n'en a pas saisi : « Pull rouge ». */
+export function suggestName(subcategory: string | undefined, primaryColor: string): string {
+  const base = subcategory || "Pièce";
+  const color = getColor(primaryColor)?.name.toLowerCase();
+  return color ? `${base} ${color}` : base;
 }
 
 /**

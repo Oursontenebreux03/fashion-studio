@@ -2,41 +2,26 @@
 
 import { Ban, Heart, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { SubHeader } from "@/components/layout/SubHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ChoiceChip, Field, TextArea, TextInput, ToggleRow } from "@/components/ui/Form";
 import { useToast } from "@/components/ui/Toast";
 import { useCategories } from "@/hooks/useCategories";
-import { getColor } from "@/lib/colors";
+import { EMPTY_DROP_MESSAGE, useImageDrop } from "@/hooks/useImageDrop";
 import { getDB, type Season } from "@/lib/db";
-import { detectColors, prepareOriginal, type EncodedImage } from "@/lib/images/process";
+import { prepareIncoming } from "@/lib/images/incoming";
+import { detectColors, loadImage, type EncodedImage } from "@/lib/images/process";
 import { ColorPicker } from "./ColorPicker";
 import { CutoutStudio } from "../cutout/CutoutStudio";
 import { PhotoGuideSheet } from "../fitting/PhotoGuideSheet";
 import { zoneOf } from "../fitting/placement";
+import { DropOverlay } from "./DropOverlay";
 import { PhotoSection } from "./PhotoSection";
 import { setPurchased } from "../wishlist/repository";
-import { createItem, updateItem, type ItemFields } from "./repository";
+import { createItem, EMPTY_ITEM, suggestName, updateItem, type ItemFields } from "./repository";
 import { MATERIALS, SEASONS, STYLES } from "./vocabulary";
-
-const EMPTY: ItemFields = {
-  name: "",
-  categoryId: "",
-  subcategory: undefined,
-  primaryColor: "",
-  secondaryColors: [],
-  seasons: [],
-  material: "",
-  styles: [],
-  brand: "",
-  size: "",
-  price: undefined,
-  notes: "",
-  favorite: false,
-  excluded: false,
-};
 
 /** Formulaire d'ajout / de modification d'un vêtement. */
 export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { itemId?: string; initialCategoryId?: string; fromWishlistId?: string }) {
@@ -45,7 +30,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
   const categories = useCategories();
   const isEdit = Boolean(itemId);
 
-  const [fields, setFields] = useState<ItemFields>(EMPTY);
+  const [fields, setFields] = useState<ItemFields>(EMPTY_ITEM);
   const [loaded, setLoaded] = useState(!isEdit);
   const [notFound, setNotFound] = useState(false);
   const [priceText, setPriceText] = useState("");
@@ -132,11 +117,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
   const set = <K extends keyof ItemFields>(key: K, value: ItemFields[K]) => setFields((f) => ({ ...f, [key]: value }));
   const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-  const suggestedName = useMemo(() => {
-    const base = fields.subcategory || "Pièce";
-    const color = getColor(fields.primaryColor)?.name.toLowerCase();
-    return color ? `${base} ${color}` : base;
-  }, [fields.subcategory, fields.primaryColor]);
+  const suggestedName = suggestName(fields.subcategory, fields.primaryColor);
 
   const applyDetectedColors = async (blob: Blob, transparent: boolean) => {
     if (colorTouched) return;
@@ -154,14 +135,13 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
     setBusy(true);
     setError(null);
     try {
-      const encoded = await prepareOriginal(file);
-      setOriginalBlob(encoded.blob);
-      setOriginalChange(encoded);
-      if (cutoutBlob) {
-        setCutoutBlob(null);
-        setCutoutChange(null);
-      }
-      await applyDetectedColors(encoded.blob, false);
+      const { kind, image } = await prepareIncoming(file);
+      const isCutout = kind === "cutout"; // vêtement déjà détouré (Photos sur iPhone, PNG transparent)
+      setOriginalBlob(isCutout ? null : image.blob);
+      setOriginalChange(isCutout ? null : image);
+      setCutoutBlob(isCutout ? image.blob : null);
+      setCutoutChange(isCutout ? image : null);
+      await applyDetectedColors(image.blob, isCutout);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Photo illisible.");
     } finally {
@@ -171,6 +151,12 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
 
   const onCutoutDone = async (cut: EncodedImage) => {
     setEditingCutout(false);
+    // Vêtement reçu déjà détouré : on garde la version reçue comme origine, pour pouvoir tout rétablir.
+    if (!originalBlob && cutoutBlob) {
+      const { naturalWidth: width, naturalHeight: height } = await loadImage(cutoutBlob);
+      setOriginalBlob(cutoutBlob);
+      setOriginalChange({ blob: cutoutBlob, mime: cutoutBlob.type, width, height });
+    }
     setCutoutBlob(cut.blob);
     setCutoutChange(cut);
     await applyDetectedColors(cut.blob, true);
@@ -204,6 +190,12 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
     }
   };
 
+  const dropping = useImageDrop({
+    enabled: loaded && !busy && !saving && !editingCutout,
+    onFiles: (files) => onPick(files[0]),
+    onEmpty: () => setError(EMPTY_DROP_MESSAGE),
+  });
+
   if (notFound) {
     return (
       <>
@@ -235,6 +227,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
           <PhotoSection
             preview={cutoutBlob ?? originalBlob}
             isCutout={Boolean(cutoutBlob)}
+            hasOriginal={Boolean(originalBlob)}
             busy={busy}
             onPick={onPick}
             onCutout={() => setEditingCutout(true)}
@@ -388,8 +381,10 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
         </Button>
       </main>
 
-      {editingCutout && originalBlob && (
-        <CutoutStudio source={originalBlob} onCancel={() => setEditingCutout(false)} onDone={onCutoutDone} />
+      <DropOverlay message={dropping ? "Relâchez pour utiliser cette image" : null} />
+
+      {editingCutout && (originalBlob ?? cutoutBlob) && (
+        <CutoutStudio source={(originalBlob ?? cutoutBlob)!} onCancel={() => setEditingCutout(false)} onDone={onCutoutDone} />
       )}
     </>
   );

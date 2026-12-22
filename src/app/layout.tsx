@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import { AppBootstrap } from "@/components/layout/AppBootstrap";
 import { BottomNav } from "@/components/layout/BottomNav";
+import { GarmentDrop } from "@/features/wardrobe/GarmentDrop";
 import { ToastProvider } from "@/components/ui/Toast";
 import { THEME_BOOT_SCRIPT, THEME_COLORS } from "@/lib/theme";
 import "./globals.css";
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AppBootstrap />
           {children}
           <BottomNav />
+          <GarmentDrop />
         </ToastProvider>
       </body>
     </html>

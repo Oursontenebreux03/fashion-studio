@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 export function PhotoSection({
   preview,
   isCutout,
+  hasOriginal,
   busy,
   onPick,
   onCutout,
@@ -21,6 +22,8 @@ export function PhotoSection({
 }: {
   preview: Blob | null;
   isCutout: boolean;
+  /** false : vêtement reçu déjà détouré, sans photo entière. */
+  hasOriginal: boolean;
   busy: boolean;
   onPick: (file: File) => void;
   onCutout: () => void;
@@ -61,6 +64,9 @@ export function PhotoSection({
             <p className="text-sm leading-relaxed text-muted">
               Astuce : posez le vêtement à plat sur un fond uni et clair pour un détourage net.
             </p>
+            <p className="text-sm leading-relaxed text-muted">
+              Sur iPhone : dans Photos, maintenez le doigt sur le vêtement, puis glissez-le ici avec l&apos;autre main.
+            </p>
           </div>
         )}
         {busy && (
@@ -83,7 +89,7 @@ export function PhotoSection({
             <Button variant="blush" size="sm" onClick={onCutout} disabled={busy} icon={<Scissors className="size-4" />}>
               {isCutout ? "Retoucher" : "Détourer"}
             </Button>
-            {isCutout ? (
+            {isCutout && hasOriginal ? (
               <Button variant="ghost" size="sm" onClick={onRemoveCutout} disabled={busy}>
                 Photo d&apos;origine
               </Button>
