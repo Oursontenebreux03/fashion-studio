@@ -4,6 +4,7 @@
  */
 import type { OccasionProfile } from "../style/occasions";
 import { colorName, formality, NEUTRALS } from "./rules";
+import { tr } from "@/lib/i18n";
 
 export interface Preferences {
   favoriteColors: Set<string>;
@@ -71,10 +72,10 @@ export function preferenceScore(pieces: PieceLike[], prefs: Preferences): { scor
   }
   score += clamp(pairs / 3, -3, 3);
 
-  if (favColor && !NEUTRALS.has(favColor.primaryColor)) reasons.push(`Dans une de vos couleurs préférées (${colorName(favColor.primaryColor)})`);
-  else if (favColor) reasons.push("Avec vos couleurs de prédilection");
-  if (pairs >= 3) reasons.push("Une association que vous avez aimée");
-  if (prefs.comfortFirst && pieces.some((p) => hasType(p, FLATS))) reasons.push("Le confort d'abord : chaussures plates");
+  if (favColor && !NEUTRALS.has(favColor.primaryColor)) reasons.push(tr("Dans une de vos couleurs préférées ({0})", colorName(favColor.primaryColor)));
+  else if (favColor) reasons.push(tr("Avec vos couleurs de prédilection"));
+  if (pairs >= 3) reasons.push(tr("Une association que vous avez aimée"));
+  if (prefs.comfortFirst && pieces.some((p) => hasType(p, FLATS))) reasons.push(tr("Le confort d'abord : chaussures plates"));
   return { score, reasons };
 }
 
@@ -97,7 +98,7 @@ export function occasionScore(pieces: PieceLike[], occasion: OccasionProfile, ac
   }
   if (occasion.colorMood === "soft" && accents > 1) score -= 3;
   if (occasion.colorMood === "bold" && accents >= 1 && accents <= 2) score += 2;
-  return { score, reasons: score > 0 ? [occasion.reason] : [] };
+  return { score, reasons: score > 0 ? [tr(occasion.reason)] : [] };
 }
 
 /** Talons hauts (écartés quand « Le confort d'abord » est activé). */
@@ -144,12 +145,12 @@ export function weatherScore(pieces: WeatherPiece[], w: WeatherLike): { score: n
         good = true;
       }
     }
-    if (good) reasons.push(`Pluie probable (${w.rain} %) : pièces adaptées à la pluie`);
+    if (good) reasons.push(tr("Pluie probable ({0} %) : pièces adaptées à la pluie", w.rain));
   }
   if (w.wind >= 40) {
     for (const p of pieces) if (WIND_BAD.some((k) => textOf(p).includes(k))) score -= 1.5;
   }
-  reasons.push(`Pensée pour ${w.tmin}° / ${w.tmax}°`);
+  reasons.push(tr("Pensée pour {0}° / {1}°", w.tmin, w.tmax));
   return { score, reasons };
 }
 

@@ -5,6 +5,7 @@
  */
 import type { OutfitSlot } from "@/lib/db";
 import { anchors, type BodySpec, type HeadBox } from "./mannequin";
+import { withFrenchWords } from "@/lib/i18n/understand";
 
 export type Zone =
   | "top"
@@ -100,13 +101,14 @@ const has = (t: string, words: string[]) => words.some((w) => t.includes(w));
 
 /** Zone d'un article d'après sa catégorie et le texte de son type / nom. */
 export function zoneOf(it: { slot: OutfitSlot; subcategory?: string; name: string }): Zone {
-  const t = norm(`${it.subcategory ?? ""} ${it.name}`);
+  const t = withFrenchWords(norm(`${it.subcategory ?? ""} ${it.name}`));
   switch (it.slot) {
     case "top":
       return "top";
     case "outerwear":
       return "outerwear";
     case "bottom":
+      if (has(t, ["skirt"])) return "skirt"; // « short skirt » n'est pas un short
       if (has(t, ["short", "bermuda"])) return "shorts";
       if (has(t, ["jupe"])) return "skirt";
       return "pants";

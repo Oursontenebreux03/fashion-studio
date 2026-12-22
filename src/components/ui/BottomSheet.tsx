@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { tr } from "@/lib/i18n";
 
 const noopSubscribe = () => () => {};
 
@@ -49,7 +50,7 @@ export function BottomSheet({
         <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
           <motion.button
             type="button"
-            aria-label="Fermer"
+            aria-label={tr("Fermer")}
             className="absolute inset-0 bg-scrim backdrop-blur-[2px]"
             onClick={onClose}
             initial={{ opacity: 0 }}

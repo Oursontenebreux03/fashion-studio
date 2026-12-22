@@ -7,6 +7,7 @@
  *   est simplement indisponible. Le reste de l'application n'en dépend jamais.
  */
 import { getSetting, setSetting } from "@/lib/db";
+import { getLanguage, tr } from "@/lib/i18n";
 
 export const WEATHER_KEY = "weather";
 
@@ -57,9 +58,9 @@ export async function saveWeather(state: WeatherState): Promise<void> {
 
 /** Recherche de ville (géocodage Open-Meteo). */
 export async function searchCity(query: string): Promise<WeatherLocation[]> {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=6&language=fr&format=json`;
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=6&language=${getLanguage()}&format=json`;
   const res = await fetch(url);
-  if (!res.ok) throw new Error("Recherche indisponible.");
+  if (!res.ok) throw new Error(tr("Recherche indisponible."));
   const json = (await res.json()) as { results?: Array<{ name: string; latitude: number; longitude: number; admin1?: string; country?: string }> };
   return (json.results ?? []).map((r) => ({
     name: [r.name, r.admin1, r.country].filter(Boolean).join(", "),
@@ -79,7 +80,7 @@ export async function fetchForecast(loc: Pick<WeatherLocation, "latitude" | "lon
     forecast_days: String(Math.min(16, Math.max(1, days))),
   });
   const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-  if (!res.ok) throw new Error("Prévisions indisponibles.");
+  if (!res.ok) throw new Error(tr("Prévisions indisponibles."));
   const j = await res.json();
   const d = j.daily ?? {};
   const daily: DailyForecast[] = (d.time ?? []).map((date: string, i: number) => ({
@@ -121,13 +122,13 @@ export function conditionsFor(day: DailyForecast | undefined): WeatherConditions
 
 /** Libellé et famille d'icône d'un code météo WMO. */
 export function describeCode(code: number): { label: string; kind: "sun" | "partly" | "cloud" | "fog" | "drizzle" | "rain" | "snow" | "storm" } {
-  if (code === 0) return { label: "Ensoleillé", kind: "sun" };
-  if (code <= 2) return { label: "Éclaircies", kind: "partly" };
-  if (code === 3) return { label: "Couvert", kind: "cloud" };
-  if (code === 45 || code === 48) return { label: "Brouillard", kind: "fog" };
-  if (code >= 51 && code <= 57) return { label: "Bruine", kind: "drizzle" };
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { label: code >= 80 ? "Averses" : "Pluie", kind: "rain" };
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "Neige", kind: "snow" };
-  if (code >= 95) return { label: "Orage", kind: "storm" };
-  return { label: "Variable", kind: "partly" };
+  if (code === 0) return { label: tr("Ensoleillé"), kind: "sun" };
+  if (code <= 2) return { label: tr("Éclaircies"), kind: "partly" };
+  if (code === 3) return { label: tr("Couvert"), kind: "cloud" };
+  if (code === 45 || code === 48) return { label: tr("Brouillard"), kind: "fog" };
+  if (code >= 51 && code <= 57) return { label: tr("Bruine"), kind: "drizzle" };
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { label: code >= 80 ? tr("Averses") : tr("Pluie"), kind: "rain" };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: tr("Neige"), kind: "snow" };
+  if (code >= 95) return { label: tr("Orage"), kind: "storm" };
+  return { label: tr("Variable"), kind: "partly" };
 }

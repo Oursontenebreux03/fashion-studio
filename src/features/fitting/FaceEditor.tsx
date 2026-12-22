@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { cutoutHead, NoPersonError } from "@/lib/images/faceSegment";
 import { context2d, createCanvas, drawScaled, encodePng, loadImage, type EncodedImage } from "@/lib/images/process";
 import { CutoutStudio } from "../cutout/CutoutStudio";
+import { tr } from "@/lib/i18n";
 
 /**
  * Tête du personnage : photo (appareil ou galerie), recadrage (glisser, pincer), luminosité, puis
@@ -62,7 +63,7 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
           if (y < y0) y0 = y;
           if (y > y1) y1 = y;
         }
-    if (x1 < 0) return setMsg("Cette image est entièrement transparente.");
+    if (x1 < 0) return setMsg(tr("Cette image est entièrement transparente."));
     const out = createCanvas(x1 - x0 + 1, y1 - y0 + 1);
     context2d(out).drawImage(img, -x0, -y0);
     onDone(await encodePng(out));
@@ -78,10 +79,10 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
     } catch (e) {
       setMsg(
         e instanceof NoPersonError
-          ? "Aucun visage reconnu sur cette photo. Essayez une photo bien de face, ou l'ovale, ou le détourage à la main."
+          ? tr("Aucun visage reconnu sur cette photo. Essayez une photo bien de face, ou l'ovale, ou le détourage à la main.")
           : navigator.onLine
-            ? "Le détourage automatique n'a pas pu démarrer sur cet appareil. Utilisez l'ovale ou le détourage à la main."
-            : "Le détourage automatique se télécharge une seule fois (~15 Mo) : connectez-vous à Internet pour la première utilisation.",
+            ? tr("Le détourage automatique n'a pas pu démarrer sur cet appareil. Utilisez l'ovale ou le détourage à la main.")
+            : tr("Le détourage automatique se télécharge une seule fois (~15 Mo) : connectez-vous à Internet pour la première utilisation."),
       );
     } finally {
       setBusy(false);
@@ -186,14 +187,14 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-cream" role="dialog" aria-modal="true" aria-label="Ma tête">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-cream" role="dialog" aria-modal="true" aria-label={tr("Ma tête")}>
       <header className="flex items-center justify-between gap-3 px-4 pt-[calc(0.6rem+var(--safe-top))] pb-2">
         <Button variant="ghost" size="sm" onClick={onCancel}>
-          Annuler
+          {tr("Annuler")}
         </Button>
-        <h2 className="font-display text-2xl">Ma tête</h2>
+        <h2 className="font-display text-2xl">{tr("Ma tête")}</h2>
         <Button size="sm" onClick={exportOval} disabled={!photo || Boolean(auto)}>
-          Valider
+          {tr("Valider")}
         </Button>
       </header>
 
@@ -235,10 +236,9 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
           </div>
         ) : (
           <div className="max-w-xs text-center">
-            <p className="font-display text-2xl">Une photo de face</p>
+            <p className="font-display text-2xl">{tr("Une photo de face")}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Lumière du jour, visage bien de face, regard droit, fond simple. Grimaces bienvenues : c&apos;est pour rire !
-              La photo reste sur ce téléphone.
+              {tr("Lumière du jour, visage bien de face, regard droit, fond simple. Grimaces bienvenues : c'est pour rire ! La photo reste sur ce téléphone.")}
             </p>
           </div>
         )}
@@ -253,49 +253,49 @@ export function FaceEditor({ onCancel, onDone }: { onCancel: () => void; onDone:
         {auto && (
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" size="sm" onClick={() => setAuto(null)}>
-              Retour au recadrage
+              {tr("Retour au recadrage")}
             </Button>
             <Button size="sm" onClick={async () => onDone(await encodePng(auto))}>
-              Utiliser cette tête
+              {tr("Utiliser cette tête")}
             </Button>
           </div>
         )}
         {photo && !auto && (
           <>
-            <p className="text-xs leading-snug text-muted">Placez le visage dans l&apos;ovale, les yeux sur la ligne, le menton en bas (glisser, pincer). « Valider » garde l&apos;ovale ; « Détourage auto » garde aussi les cheveux.</p>
+            <p className="text-xs leading-snug text-muted">{tr("Placez le visage dans l'ovale, les yeux sur la ligne, le menton en bas (glisser, pincer). « Valider » garde l'ovale ; « Détourage auto » garde aussi les cheveux.")}</p>
             <label className="flex items-center gap-3 text-xs text-muted">
-              Zoom
-              <input type="range" min={0.5} max={6} step={0.05} value={zoom} aria-label="Zoom de la photo" onChange={(e) => setZoom(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
+              {tr("Zoom")}
+              <input type="range" min={0.5} max={6} step={0.05} value={zoom} aria-label={tr("Zoom de la photo")} onChange={(e) => setZoom(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
             </label>
             <label className="flex items-center gap-3 text-xs text-muted">
-              Luminosité
-              <input type="range" min={70} max={130} value={bright} aria-label="Luminosité" onChange={(e) => setBright(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
+              {tr("Luminosité")}
+              <input type="range" min={70} max={130} value={bright} aria-label={tr("Luminosité")} onChange={(e) => setBright(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
             </label>
             <label className="flex items-center gap-3 text-xs text-muted">
-              Bords adoucis
-              <input type="range" min={0} max={40} value={feather} aria-label="Adoucissement de l'ovale" onChange={(e) => setFeather(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
+              {tr("Bords adoucis")}
+              <input type="range" min={0} max={40} value={feather} aria-label={tr("Adoucissement de l'ovale")} onChange={(e) => setFeather(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
             </label>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="blush" size="sm" icon={<Sparkles className="size-4" />} onClick={runAuto} disabled={busy}>
-                {busy ? "Détourage…" : "Détourage auto"}
+                {busy ? tr("Détourage…") : tr("Détourage auto")}
               </Button>
               <Button variant="secondary" size="sm" icon={<Scissors className="size-4" />} onClick={openStudio}>
-                À la main
+                {tr("À la main")}
               </Button>
             </div>
           </>
         )}
         <div className="grid grid-cols-2 gap-2">
           <Button variant={photo ? "ghost" : "primary"} size="sm" icon={<Camera className="size-4" />} onClick={() => camRef.current?.click()}>
-            Prendre une photo
+            {tr("Prendre une photo")}
           </Button>
           <Button variant={photo ? "ghost" : "secondary"} size="sm" icon={<ImagePlus className="size-4" />} onClick={() => fileRef.current?.click()}>
-            Galerie
+            {tr("Galerie")}
           </Button>
         </div>
         {!photo && (
           <Button variant="ghost" size="sm" className="w-full" icon={<Upload className="size-4" />} onClick={() => pngRef.current?.click()}>
-            J&apos;ai déjà une photo détourée (PNG)
+            {tr("J'ai déjà une photo détourée (PNG)")}
           </Button>
         )}
       </div>

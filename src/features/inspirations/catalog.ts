@@ -6,6 +6,7 @@
 import type { OutfitSlot } from "@/lib/db";
 import type { EngineItem } from "../generator/engine";
 import { NEUTRALS } from "../generator/rules";
+import { withFrenchWords } from "@/lib/i18n/understand";
 
 export interface ColorPairing {
   id: string;
@@ -129,7 +130,7 @@ export function matchLook(idea: LookIdea, items: EngineItem[]): { found: Array<{
   for (const part of idea.parts) {
     const candidates = items.filter((it) => {
       if (it.excluded || used.has(it.id) || it.slot !== part.slot) return false;
-      const text = norm(`${it.name} ${it.subcategory ?? ""} ${it.material ?? ""}`);
+      const text = withFrenchWords(norm(`${it.name} ${it.subcategory ?? ""} ${it.material ?? ""}`));
       if (part.words && !part.words.some((w) => text.includes(w))) return false;
       if (part.colors && !part.colors.includes(it.primaryColor)) return false;
       return true;

@@ -2,6 +2,7 @@ import { strToU8, zip, type Zippable } from "fflate";
 import { DB_SCHEMA_VERSION, getDB, SettingKeys, type Profile } from "@/lib/db";
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, extensionFor, type BackupManifest, type BackupTables, type ImageMeta } from "./format";
 import { sha256Hex } from "./sha256";
+import { tr } from "@/lib/i18n";
 
 export interface BackupFile {
   blob: Blob;
@@ -98,7 +99,7 @@ export async function saveBackupFile(backup: BackupFile): Promise<SaveOutcome> {
   const isTouch = window.matchMedia("(pointer: coarse)").matches;
   if (isTouch && nav.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: "Sauvegarde de mon dressing" });
+      await navigator.share({ files: [file], title: tr("Sauvegarde de mon dressing") });
       return "shared";
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return "cancelled";

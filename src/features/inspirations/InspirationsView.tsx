@@ -25,6 +25,7 @@ import {
   type ChallengesState,
   type ChallengeType,
 } from "./challenges";
+import { locale, tr } from "@/lib/i18n";
 
 type Tab = "colors" | "looks" | "challenges";
 
@@ -43,16 +44,16 @@ export function InspirationsView() {
 
   return (
     <>
-      <SubHeader backHref="/" backLabel="Accueil" title="Inspirations" />
+      <SubHeader backHref="/" backLabel={tr("Accueil")} title={tr("Inspirations")} />
       <main className="page-in mx-auto max-w-lg space-y-5 px-5 pt-5 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
         <Segmented<Tab>
-          label="Rubrique"
+          label={tr("Rubrique")}
           value={tab}
           onChange={setTab}
           options={[
-            { value: "colors", label: "Couleurs" },
-            { value: "looks", label: "Looks" },
-            { value: "challenges", label: "Défis" },
+            { value: "colors", label: tr("Couleurs") },
+            { value: "looks", label: tr("Looks") },
+            { value: "challenges", label: tr("Défis") },
           ]}
         />
 
@@ -69,14 +70,14 @@ export function InspirationsView() {
                       ))}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium">{p.title}</p>
-                      <p className="text-xs text-muted">{n ? `${n} pièce${n > 1 ? "s" : ""} de votre dressing` : "Aucune pièce de ces couleurs pour l'instant"}</p>
+                      <p className="font-medium">{tr(p.title)}</p>
+                      <p className="text-xs text-muted">{n ? tr("{0} pièce{1} de votre dressing", n, n > 1 ? "s" : "") : tr("Aucune pièce de ces couleurs pour l'instant")}</p>
                     </div>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-mocha">{p.note}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-mocha">{tr(p.note)}</p>
                   {n > 0 && (
-                    <ButtonLink size="sm" variant="secondary" className="mt-3" href={`/styliste/?q=${encodeURIComponent(p.request)}`} icon={<WandSparkles className="size-4" />}>
-                      Essayer avec mon dressing
+                    <ButtonLink size="sm" variant="secondary" className="mt-3" href={`/styliste/?q=${encodeURIComponent(tr(p.request))}`} icon={<WandSparkles className="size-4" />}>
+                      {tr("Essayer avec mon dressing")}
                     </ButtonLink>
                   )}
                 </Card>
@@ -95,8 +96,8 @@ export function InspirationsView() {
                   <div className="flex gap-3">
                     {found.length > 0 && <LookCollage pieces={found.map((f) => f.item)} className="w-20 shrink-0 rounded-xl" />}
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium">{idea.title}</p>
-                      <p className="text-xs leading-relaxed text-muted">{idea.note}</p>
+                      <p className="font-medium">{tr(idea.title)}</p>
+                      <p className="text-xs leading-relaxed text-muted">{tr(idea.note)}</p>
                     </div>
                   </div>
                   <ul className="mt-3 space-y-1 text-[12.5px]">
@@ -105,18 +106,18 @@ export function InspirationsView() {
                       return (
                         <li key={part.label} className="flex items-center gap-2">
                           {hit ? <Check className="size-3.5 text-success" /> : <X className="size-3.5 text-taupe" />}
-                          <span className="text-muted">{part.label} :</span>
-                          <span className={hit ? "" : "text-taupe"}>{hit ? hit.item.name : "à trouver"}</span>
+                          <span className="text-muted">{tr(part.label)} :</span>
+                          <span className={hit ? "" : "text-taupe"}>{hit ? hit.item.name : tr("à trouver")}</span>
                         </li>
                       );
                     })}
                   </ul>
                   {complete ? (
                     <ButtonLink size="sm" className="mt-3" href={`/generateur/?tenue=${found.map((f) => f.item.id).join(",")}`} icon={<WandSparkles className="size-4" />}>
-                      Composer ce look
+                      {tr("Composer ce look")}
                     </ButtonLink>
                   ) : (
-                    <p className="mt-3 text-[11.5px] text-muted">Il vous manque : {missing.map((m) => m.label.toLowerCase()).join(", ")}.</p>
+                    <p className="mt-3 text-[11.5px] text-muted">{tr("Il vous manque : {0}.", missing.map((m) => tr(m.label).toLowerCase()).join(", "))}</p>
                   )}
                 </Card>
               );
@@ -128,13 +129,13 @@ export function InspirationsView() {
           <div className="space-y-6" data-testid="challenges">
             {state.challenges.active.length > 0 && (
               <section className="space-y-3">
-                <p className="eyebrow">En cours</p>
+                <p className="eyebrow">{tr("En cours")}</p>
                 {state.challenges.active.map((c) => {
                   const p = Math.min(c.target, progressOf(c, state.log, engine?.byId ?? new Map()));
                   const done = p >= c.target;
                   return (
                     <Card key={c.id} className="p-4" data-testid="active-challenge">
-                      <p className="font-medium">{CHALLENGE_INFO[c.type].title}</p>
+                      <p className="font-medium">{tr(CHALLENGE_INFO[c.type].title)}</p>
                       <p className="text-sm text-muted">{describe(c, engine?.byId ?? new Map())}</p>
                       <div className="mt-3 flex items-center gap-3">
                         <span className="h-2 flex-1 overflow-hidden rounded-full bg-sand/70">
@@ -152,23 +153,23 @@ export function InspirationsView() {
                             icon={<Trophy className="size-4" />}
                             onClick={async () => {
                               await completeChallenge(c);
-                              toast.show("Bravo, défi relevé !");
+                              toast.show(tr("Bravo, défi relevé !"));
                             }}
                           >
-                            Valider le défi
+                            {tr("Valider le défi")}
                           </Button>
                         ) : (
                           c.itemId && (
                             <ButtonLink size="sm" variant="secondary" href={`/generateur/?autour=${c.itemId}`} icon={<WandSparkles className="size-4" />}>
-                              Créer une tenue
+                              {tr("Créer une tenue")}
                             </ButtonLink>
                           )
                         )}
                         <Button size="sm" variant="ghost" onClick={() => abandonChallenge(c.id)}>
-                          Abandonner
+                          {tr("Abandonner")}
                         </Button>
                       </div>
-                      {!done && <p className="mt-2 text-[11px] text-muted">La progression se met à jour quand vous notez une tenue « portée ».</p>}
+                      {!done && <p className="mt-2 text-[11px] text-muted">{tr("La progression se met à jour quand vous notez une tenue « portée ».")}</p>}
                     </Card>
                   );
                 })}
@@ -176,29 +177,29 @@ export function InspirationsView() {
             )}
 
             <section className="space-y-3">
-              <p className="eyebrow">À relever</p>
+              <p className="eyebrow">{tr("À relever")}</p>
               {(Object.keys(CHALLENGE_INFO) as ChallengeType[])
                 .filter((t) => !state.challenges.active.some((a) => a.type === t))
                 .map((t) => (
                   <Card key={t} className="flex items-center gap-3 p-4">
                     <Flag className="size-5 shrink-0 text-mocha" strokeWidth={1.5} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium">{CHALLENGE_INFO[t].title}</p>
-                      <p className="text-xs text-muted">{CHALLENGE_INFO[t].pitch}</p>
+                      <p className="font-medium">{tr(CHALLENGE_INFO[t].title)}</p>
+                      <p className="text-xs text-muted">{tr(CHALLENGE_INFO[t].pitch)}</p>
                     </div>
                     <Button
                       size="sm"
                       variant="secondary"
-                      aria-label={`Relever : ${CHALLENGE_INFO[t].title}`}
+                      aria-label={tr("Relever : {0}", tr(CHALLENGE_INFO[t].title))}
                       disabled={!engine || items.length === 0}
                       onClick={async () => {
                         const c = prepareChallenge(t, items, todayISODate());
-                        if (!c) return toast.show("Pas encore assez de pièces pour ce défi.");
+                        if (!c) return toast.show(tr("Pas encore assez de pièces pour ce défi."));
                         await startChallenge(c);
-                        toast.show("Défi lancé !");
+                        toast.show(tr("Défi lancé !"));
                       }}
                     >
-                      Relever
+                      {tr("Relever")}
                     </Button>
                   </Card>
                 ))}
@@ -207,13 +208,13 @@ export function InspirationsView() {
             {state.challenges.completed.length > 0 && (
               <section>
                 <p className="eyebrow mb-2">
-                  <Trophy className="mr-1 inline size-3.5" /> Défis réussis ({state.challenges.completed.length})
+                  <Trophy className="mr-1 inline size-3.5" />{" "}{tr("Défis réussis ({0})", state.challenges.completed.length)}
                 </p>
                 <Card className="divide-y divide-line text-sm">
                   {state.challenges.completed.slice(0, 10).map((c) => (
                     <p key={c.id} className="flex justify-between px-4 py-2.5">
-                      <span>{c.title}</span>
-                      <span className="text-xs text-muted">{new Date(c.completedAt).toLocaleDateString("fr-FR")}</span>
+                      <span>{tr(c.title)}</span>
+                      <span className="text-xs text-muted">{new Date(c.completedAt).toLocaleDateString(locale())}</span>
                     </p>
                   ))}
                 </Card>

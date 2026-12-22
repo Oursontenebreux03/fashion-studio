@@ -22,6 +22,7 @@ import { PhotoSection } from "./PhotoSection";
 import { setPurchased } from "../wishlist/repository";
 import { createItem, EMPTY_ITEM, suggestName, updateItem, type ItemFields } from "./repository";
 import { MATERIALS, SEASONS, STYLES } from "./vocabulary";
+import { tr } from "@/lib/i18n";
 
 /** Formulaire d'ajout / de modification d'un vêtement. */
 export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { itemId?: string; initialCategoryId?: string; fromWishlistId?: string }) {
@@ -143,7 +144,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
       setCutoutChange(isCutout ? image : null);
       await applyDetectedColors(image.blob, isCutout);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Photo illisible.");
+      setError(e instanceof Error ? e.message : tr("Photo illisible."));
     } finally {
       setBusy(false);
     }
@@ -160,15 +161,15 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
     setCutoutBlob(cut.blob);
     setCutoutChange(cut);
     await applyDetectedColors(cut.blob, true);
-    toast.show("Détourage appliqué.");
+    toast.show(tr("Détourage appliqué."));
   };
 
   const save = async () => {
     setError(null);
-    if (!categoryId) return setError("Choisissez une catégorie.");
-    if (!fields.primaryColor) return setError("Choisissez la couleur principale.");
+    if (!categoryId) return setError(tr("Choisissez une catégorie."));
+    if (!fields.primaryColor) return setError(tr("Choisissez la couleur principale."));
     const price = priceText.trim() ? Number(priceText.replace(",", ".").replace(/\s/g, "")) : undefined;
-    if (price !== undefined && (!Number.isFinite(price) || price < 0)) return setError("Le prix n'est pas valide.");
+    if (price !== undefined && (!Number.isFinite(price) || price < 0)) return setError(tr("Le prix n'est pas valide."));
 
     const data: ItemFields = { ...fields, categoryId, price, name: fields.name.trim() || suggestedName };
     setSaving(true);
@@ -176,16 +177,16 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
       const images = { original: originalChange, cutout: cutoutChange };
       if (itemId) {
         await updateItem(itemId, data, images);
-        toast.show("Modifications enregistrées.");
+        toast.show(tr("Modifications enregistrées."));
         router.replace(`/dressing/article/?id=${itemId}`);
       } else {
         const id = await createItem(data, images);
         if (fromWishlistId) await setPurchased(fromWishlistId, true);
-        toast.show("Ajouté à votre dressing.");
+        toast.show(tr("Ajouté à votre dressing."));
         router.replace(`/dressing/article/?id=${id}`);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Enregistrement impossible.");
+      setError(e instanceof Error ? e.message : tr("Enregistrement impossible."));
       setSaving(false);
     }
   };
@@ -193,14 +194,14 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
   const dropping = useImageDrop({
     enabled: loaded && !busy && !saving && !editingCutout,
     onFiles: (files) => onPick(files[0]),
-    onEmpty: () => setError(EMPTY_DROP_MESSAGE),
+    onEmpty: () => setError(tr(EMPTY_DROP_MESSAGE)),
   });
 
   if (notFound) {
     return (
       <>
-        <SubHeader backHref="/dressing/" backLabel="Dressing" />
-        <p className="px-6 py-16 text-center text-muted">Ce vêtement n&apos;existe plus.</p>
+        <SubHeader backHref="/dressing/" backLabel={tr("Dressing")} />
+        <p className="px-6 py-16 text-center text-muted">{tr("Ce vêtement n'existe plus.")}</p>
       </>
     );
   }
@@ -211,11 +212,11 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
     <>
       <SubHeader
         backHref={backHref}
-        backLabel={itemId ? "Fiche" : "Dressing"}
-        title={isEdit ? "Modifier" : "Nouvel article"}
+        backLabel={itemId ? tr("Fiche") : tr("Dressing")}
+        title={isEdit ? tr("Modifier") : tr("Nouvel article")}
         action={
           <Button size="sm" onClick={save} disabled={saving || busy || !loaded}>
-            Enregistrer
+            {tr("Enregistrer")}
           </Button>
         }
       />
@@ -244,7 +245,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
           />
         )}
         <button type="button" className="-mt-3 flex items-center gap-1.5 text-xs font-medium text-mocha" onClick={() => setGuideOpen(true)}>
-          <Info className="size-3.5" /> Photo pour la cabine d&apos;essayage ?
+          <Info className="size-3.5" />{" "}{tr("Photo pour la cabine d'essayage ?")}
         </button>
         <PhotoGuideSheet
           open={guideOpen}
@@ -252,7 +253,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
           onClose={() => setGuideOpen(false)}
         />
 
-        <Field label="Nom" htmlFor="item-name">
+        <Field label={tr("Nom")} htmlFor="item-name">
           <TextInput
             id="item-name"
             value={fields.name}
@@ -262,7 +263,7 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
           />
         </Field>
 
-        <Field label="Catégorie">
+        <Field label={tr("Catégorie")}>
           <div className="flex flex-wrap gap-2">
             {categories?.map((c) => (
               <ChoiceChip
@@ -270,27 +271,27 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
                 selected={c.id === categoryId}
                 onClick={() => setFields((f) => ({ ...f, categoryId: c.id, subcategory: undefined }))}
               >
-                {c.name}
+                {tr(c.name)}
               </ChoiceChip>
             ))}
           </div>
         </Field>
 
         {category && category.subcategories.length > 0 && (
-          <Field label="Type">
+          <Field label={tr("Type")}>
             <div className="flex flex-wrap gap-2">
               {category.subcategories.map((s) => (
                 <ChoiceChip key={s} selected={fields.subcategory === s} onClick={() => set("subcategory", fields.subcategory === s ? undefined : s)}>
-                  {s}
+                  {tr(s)}
                 </ChoiceChip>
               ))}
             </div>
           </Field>
         )}
 
-        <Field label="Couleur principale" hint={!colorTouched && fields.primaryColor ? "Détectée sur la photo — modifiable." : undefined}>
+        <Field label={tr("Couleur principale")} hint={!colorTouched && fields.primaryColor ? tr("Détectée sur la photo — modifiable.") : undefined}>
           <ColorPicker
-            label="Couleur principale"
+            label={tr("Couleur principale")}
             value={fields.primaryColor ? [fields.primaryColor] : []}
             onToggle={(id) => {
               setColorTouched(true);
@@ -299,9 +300,9 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
           />
         </Field>
 
-        <Field label="Couleurs secondaires (facultatif)">
+        <Field label={tr("Couleurs secondaires (facultatif)")}>
           <ColorPicker
-            label="Couleurs secondaires"
+            label={tr("Couleurs secondaires")}
             value={fields.secondaryColors}
             disabledIds={fields.primaryColor ? [fields.primaryColor] : []}
             onToggle={(id) => {
@@ -311,34 +312,34 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
           />
         </Field>
 
-        <Field label="Saisons">
+        <Field label={tr("Saisons")}>
           <div className="flex flex-wrap gap-2">
             <ChoiceChip
               selected={fields.seasons.length === 4}
               onClick={() => set("seasons", fields.seasons.length === 4 ? [] : SEASONS.map((s) => s.id))}
             >
-              Toutes saisons
+              {tr("Toutes saisons")}
             </ChoiceChip>
             {SEASONS.map((s) => (
               <ChoiceChip key={s.id} selected={fields.seasons.includes(s.id)} onClick={() => set("seasons", toggleIn<Season>(fields.seasons, s.id))}>
-                {s.label}
+                {tr(s.label)}
               </ChoiceChip>
             ))}
           </div>
         </Field>
 
-        <Field label="Styles">
+        <Field label={tr("Styles")}>
           <div className="flex flex-wrap gap-2">
             {STYLES.map((s) => (
               <ChoiceChip key={s} selected={fields.styles.includes(s)} onClick={() => set("styles", toggleIn(fields.styles, s))}>
-                {s}
+                {tr(s)}
               </ChoiceChip>
             ))}
           </div>
         </Field>
 
-        <Field label="Matière" htmlFor="item-material">
-          <TextInput id="item-material" list="materials" value={fields.material ?? ""} onChange={(e) => set("material", e.target.value)} placeholder="Coton, laine, cuir…" maxLength={40} />
+        <Field label={tr("Matière")} htmlFor="item-material">
+          <TextInput id="item-material" list="materials" value={fields.material ?? ""} onChange={(e) => set("material", e.target.value)} placeholder={tr("Coton, laine, cuir…")} maxLength={40} />
           <datalist id="materials">
             {MATERIALS.map((m) => (
               <option key={m} value={m} />
@@ -347,27 +348,27 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Marque" htmlFor="item-brand">
+          <Field label={tr("Marque")} htmlFor="item-brand">
             <TextInput id="item-brand" value={fields.brand ?? ""} onChange={(e) => set("brand", e.target.value)} maxLength={40} />
           </Field>
-          <Field label="Taille" htmlFor="item-size">
+          <Field label={tr("Taille")} htmlFor="item-size">
             <TextInput id="item-size" value={fields.size ?? ""} onChange={(e) => set("size", e.target.value)} maxLength={12} />
           </Field>
         </div>
 
-        <Field label="Prix d'achat (€)" htmlFor="item-price" hint="Sert à calculer le coût par utilisation.">
-          <TextInput id="item-price" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} placeholder="Facultatif" />
+        <Field label={tr("Prix d'achat (€)")} htmlFor="item-price" hint={tr("Sert à calculer le coût par utilisation.")}>
+          <TextInput id="item-price" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} placeholder={tr("Facultatif")} />
         </Field>
 
-        <Field label="Description personnelle" htmlFor="item-notes">
-          <TextArea id="item-notes" value={fields.notes ?? ""} onChange={(e) => set("notes", e.target.value)} maxLength={500} placeholder="Coupe, souvenirs, conseils d'entretien…" />
+        <Field label={tr("Description personnelle")} htmlFor="item-notes">
+          <TextArea id="item-notes" value={fields.notes ?? ""} onChange={(e) => set("notes", e.target.value)} maxLength={500} placeholder={tr("Coupe, souvenirs, conseils d'entretien…")} />
         </Field>
 
         <Card className="divide-y divide-line px-4">
-          <ToggleRow label="Favori" icon={<Heart />} checked={fields.favorite} onChange={(v) => set("favorite", v)} />
+          <ToggleRow label={tr("Favori")} icon={<Heart />} checked={fields.favorite} onChange={(v) => set("favorite", v)} />
           <ToggleRow
-            label="Exclure des propositions"
-            detail="Le générateur de tenues ne l'utilisera pas."
+            label={tr("Exclure des propositions")}
+            detail={tr("Le générateur de tenues ne l'utilisera pas.")}
             icon={<Ban />}
             checked={fields.excluded}
             onChange={(v) => set("excluded", v)}
@@ -377,11 +378,11 @@ export function ItemEditor({ itemId, initialCategoryId, fromWishlistId }: { item
         {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">{error}</p>}
 
         <Button className="w-full" onClick={save} disabled={saving || busy || !loaded}>
-          {saving ? "Enregistrement…" : isEdit ? "Enregistrer les modifications" : "Ajouter à mon dressing"}
+          {saving ? tr("Enregistrement…") : isEdit ? tr("Enregistrer les modifications") : tr("Ajouter à mon dressing")}
         </Button>
       </main>
 
-      <DropOverlay message={dropping ? "Relâchez pour utiliser cette image" : null} />
+      <DropOverlay message={dropping ? tr("Relâchez pour utiliser cette image") : null} />
 
       {editingCutout && (originalBlob ?? cutoutBlob) && (
         <CutoutStudio source={(originalBlob ?? cutoutBlob)!} onCancel={() => setEditingCutout(false)} onDone={onCutoutDone} />

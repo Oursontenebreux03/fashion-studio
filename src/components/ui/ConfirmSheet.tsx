@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
+import { tr } from "@/lib/i18n";
 
 /** Demande de confirmation avant une action importante (suppression, restauration…). */
 export function ConfirmSheet({
@@ -28,7 +29,7 @@ export function ConfirmSheet({
       <div className="text-sm leading-relaxed text-muted">{children}</div>
       <div className="mt-6 flex gap-3">
         <Button variant="ghost" className="flex-1" onClick={onCancel} disabled={pending}>
-          Annuler
+          {tr("Annuler")}
         </Button>
         <Button
           className={danger ? "flex-1 bg-danger text-white hover:bg-danger/90" : "flex-1"}

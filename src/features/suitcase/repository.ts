@@ -4,6 +4,7 @@ import { fetchForecast, searchCity } from "@/lib/weather";
 import type { EngineItem } from "../generator/engine";
 import type { Preferences } from "../generator/personal";
 import { defaultExtras, planSuitcase } from "./plan";
+import { tr } from "@/lib/i18n";
 
 export interface NewTrip {
   destination: string;
@@ -28,7 +29,7 @@ export async function createTrip(input: NewTrip, items: EngineItem[], prefs?: Pr
   const { itemIds, looks } = computeLooks(base, items, prefs);
   const trip: Trip = {
     id: uuid(),
-    destination: input.destination.trim() || "Mon voyage",
+    destination: input.destination.trim() || tr("Mon voyage"),
     startDate: input.startDate || undefined,
     days: base.days,
     season: input.season,

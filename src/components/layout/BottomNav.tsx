@@ -5,14 +5,15 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { isEnglish, tr } from "@/lib/i18n";
 
-export const NAV_ITEMS: Array<{ href: string; label: string; icon: LucideIcon }> = [
+export const NAV_ITEMS: Array<{ href: string; label: string; icon: LucideIcon; shortEn?: string }> = [
   { href: "/", label: "Accueil", icon: House },
   { href: "/dressing/", label: "Dressing", icon: Shirt },
   { href: "/tenues/", label: "Tenues", icon: Layers },
   { href: "/generateur/", label: "Créer", icon: WandSparkles },
   { href: "/calendrier/", label: "Agenda", icon: CalendarDays },
-  { href: "/cabine/", label: "Cabine", icon: PersonStanding },
+  { href: "/cabine/", label: "Cabine", icon: PersonStanding, shortEn: "Fitting" },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -26,12 +27,12 @@ export function BottomNav() {
 
   return (
     <nav
-      aria-label="Navigation principale"
+      aria-label={tr("Navigation principale")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/92 backdrop-blur-md"
       style={{ paddingBottom: "var(--safe-bottom)" }}
     >
       <ul className="mx-auto flex h-[var(--nav-height)] max-w-lg items-stretch justify-between px-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ href, label, icon: Icon, shortEn }) => {
           const active = isActive(pathname, href);
           return (
             <li key={href} className="flex-1">
@@ -51,7 +52,7 @@ export function BottomNav() {
                   />
                 )}
                 <Icon className="relative size-[21px]" strokeWidth={active ? 1.9 : 1.5} />
-                <span className={cn("relative", active && "font-semibold")}>{label}</span>
+                <span className={cn("relative", active && "font-semibold")}>{(isEnglish() && shortEn) || tr(label)}</span>
               </Link>
             </li>
           );

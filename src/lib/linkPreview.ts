@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Aperçu d'un lien produit (titre, description, photo, site), FACULTATIF.
  *
@@ -25,15 +26,15 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreview> {
   try {
     res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}&meta=true`);
   } catch {
-    throw new PreviewError("Pas de connexion, ou service d'aperçu injoignable.");
+    throw new PreviewError(tr("Pas de connexion, ou service d'aperçu injoignable."));
   }
-  if (res.status === 429) throw new PreviewError("Limite gratuite d'aperçus atteinte pour aujourd'hui : remplissez la fiche à la main.");
+  if (res.status === 429) throw new PreviewError(tr("Limite gratuite d'aperçus atteinte pour aujourd'hui : remplissez la fiche à la main."));
   const json = (await res.json().catch(() => null)) as null | {
     status?: string;
     data?: { title?: string; description?: string; publisher?: string; url?: string; image?: { url?: string } | null };
   };
   if (!res.ok || !json || json.status !== "success" || !json.data) {
-    throw new PreviewError("Cette page n'a pas pu être lue. Vous pouvez remplir la fiche à la main.");
+    throw new PreviewError(tr("Cette page n'a pas pu être lue. Vous pouvez remplir la fiche à la main."));
   }
   const d = json.data;
   const text = `${d.title ?? ""} ${d.description ?? ""}`;

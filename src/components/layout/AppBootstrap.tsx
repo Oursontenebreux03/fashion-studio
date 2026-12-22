@@ -6,6 +6,7 @@ import { ensureProfile, getSetting, SettingKeys } from "@/lib/db";
 import { applyTheme, type ThemePreference } from "@/lib/theme";
 import { registerServiceWorker } from "@/lib/pwa/register-sw";
 import { requestPersistentStorage } from "@/lib/storage";
+import { tr } from "@/lib/i18n";
 
 /**
  * Initialisation au démarrage :
@@ -28,15 +29,15 @@ export function AppBootstrap() {
 
     ensureProfile().catch((err) => {
       console.error(err);
-      toast.show("Impossible d'ouvrir le stockage local de ce navigateur.", { persistent: true });
+      toast.show(tr("Impossible d'ouvrir le stockage local de ce navigateur."), { persistent: true });
     });
 
     requestPersistentStorage().catch(() => {});
 
     registerServiceWorker((apply) => {
-      toast.show("Une nouvelle version est disponible.", {
+      toast.show(tr("Une nouvelle version est disponible."), {
         persistent: true,
-        action: { label: "Mettre à jour", onClick: apply },
+        action: { label: tr("Mettre à jour"), onClick: apply },
       });
     });
   }, [toast]);

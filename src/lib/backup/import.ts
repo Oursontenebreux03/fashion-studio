@@ -17,6 +17,7 @@ import { createBackup } from "./export";
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, TABLE_NAMES, type BackupManifest, type BackupTables } from "./format";
 import { saveSafetySnapshot } from "./safety";
 import { sha256Hex } from "./sha256";
+import { tr } from "@/lib/i18n";
 
 export { BackupError };
 
@@ -37,11 +38,11 @@ function unzipAsync(bytes: Uint8Array): Promise<Unzipped> {
 
 function parseJson<T>(files: Unzipped, name: string): T {
   const raw = files[name];
-  if (!raw) throw new BackupError(`Fichier « ${name} » absent : ce n'est pas une sauvegarde complète.`);
+  if (!raw) throw new BackupError(tr("Fichier « {0} » absent : ce n'est pas une sauvegarde complète.", name));
   try {
     return JSON.parse(strFromU8(raw)) as T;
   } catch {
-    throw new BackupError(`Le fichier « ${name} » est endommagé.`);
+    throw new BackupError(tr("Le fichier « {0} » est endommagé.", name));
   }
 }
 
@@ -49,8 +50,8 @@ function assertUniqueIds(list: Array<{ id?: string; key?: string }>, table: stri
   const seen = new Set<string>();
   for (const rec of list) {
     const id = rec.id ?? rec.key;
-    if (typeof id !== "string" || !id) throw new BackupError(`Données invalides dans « ${table} » (identifiant manquant).`);
-    if (seen.has(id)) throw new BackupError(`Doublon détecté dans « ${table} ».`);
+    if (typeof id !== "string" || !id) throw new BackupError(tr("Données invalides dans « {0} » (identifiant manquant).", table));
+    if (seen.has(id)) throw new BackupError(tr("Doublon détecté dans « {0} ».", table));
     seen.add(id);
   }
 }
@@ -61,51 +62,51 @@ export async function readBackup(file: Blob): Promise<RestorePlan> {
   try {
     files = await unzipAsync(new Uint8Array(await file.arrayBuffer()));
   } catch {
-    throw new BackupError("Ce fichier n'est pas une archive ZIP valide.");
+    throw new BackupError(tr("Ce fichier n'est pas une archive ZIP valide."));
   }
 
   const manifest = parseJson<BackupManifest>(files, "manifest.json");
-  if (manifest.format !== BACKUP_FORMAT) throw new BackupError("Ce fichier n'est pas une sauvegarde de Fashion Studio.");
+  if (manifest.format !== BACKUP_FORMAT) throw new BackupError(tr("Ce fichier n'est pas une sauvegarde de Fashion Studio."));
   if (typeof manifest.formatVersion !== "number" || manifest.formatVersion > BACKUP_FORMAT_VERSION) {
-    throw new BackupError("Cette sauvegarde vient d'une version plus récente de l'application. Mettez l'application à jour puis réessayez.");
+    throw new BackupError(tr("Cette sauvegarde vient d'une version plus récente de l'application. Mettez l'application à jour puis réessayez."));
   }
   if (typeof manifest.schemaVersion === "number" && manifest.schemaVersion > DB_SCHEMA_VERSION) {
-    throw new BackupError("Cette sauvegarde utilise un format de données plus récent. Mettez l'application à jour puis réessayez.");
+    throw new BackupError(tr("Cette sauvegarde utilise un format de données plus récent. Mettez l'application à jour puis réessayez."));
   }
 
   // 1. Intégrité : chaque fichier listé doit être présent et identique.
   for (const [name, expected] of Object.entries(manifest.checksums ?? {})) {
     const bytes = files[name];
-    if (!bytes) throw new BackupError(`Fichier manquant dans la sauvegarde : ${name}.`);
-    if ((await sha256Hex(bytes)) !== expected) throw new BackupError(`Fichier endommagé : ${name}. La sauvegarde ne peut pas être restaurée.`);
+    if (!bytes) throw new BackupError(tr("Fichier manquant dans la sauvegarde : {0}.", name));
+    if ((await sha256Hex(bytes)) !== expected) throw new BackupError(tr("Fichier endommagé : {0}. La sauvegarde ne peut pas être restaurée.", name));
   }
-  if (!manifest.checksums?.["data.json"]) throw new BackupError("Empreinte des données absente : sauvegarde incomplète.");
+  if (!manifest.checksums?.["data.json"]) throw new BackupError(tr("Empreinte des données absente : sauvegarde incomplète."));
 
   // 2. Données.
   const parsed = parseJson<{ tables: BackupTables }>(files, "data.json");
-  if (!parsed?.tables || typeof parsed.tables !== "object") throw new BackupError("Données absentes de la sauvegarde.");
+  if (!parsed?.tables || typeof parsed.tables !== "object") throw new BackupError(tr("Données absentes de la sauvegarde."));
   const raw = parsed.tables;
   for (const name of TABLE_NAMES) {
     if (raw[name] === undefined) raw[name] = [] as never;
-    if (!Array.isArray(raw[name])) throw new BackupError(`Table « ${name} » invalide.`);
+    if (!Array.isArray(raw[name])) throw new BackupError(tr("Table « {0} » invalide.", name));
     assertUniqueIds(raw[name] as Array<{ id?: string; key?: string }>, name);
   }
   // Ancien format → format actuel, puis champs manquants complétés.
   const tables = normalizeTables(upgradeTables(manifest.formatVersion, raw));
-  if (tables.categories.length === 0) throw new BackupError("La sauvegarde ne contient aucune catégorie.");
+  if (tables.categories.length === 0) throw new BackupError(tr("La sauvegarde ne contient aucune catégorie."));
 
   // 3. Relations.
   const warnings: string[] = [];
   const categoryIds = new Set(tables.categories.map((c) => c.id));
   const imageIds = new Set(tables.images.map((i) => i.id));
   for (const img of tables.images) {
-    if (!files[img.file]) throw new BackupError(`Photo manquante dans la sauvegarde : ${img.file}.`);
+    if (!files[img.file]) throw new BackupError(tr("Photo manquante dans la sauvegarde : {0}.", img.file));
   }
   for (const it of tables.items) {
-    if (!categoryIds.has(it.categoryId)) throw new BackupError(`Le vêtement « ${it.name} » fait référence à une catégorie absente.`);
+    if (!categoryIds.has(it.categoryId)) throw new BackupError(tr("Le vêtement « {0} » fait référence à une catégorie absente.", it.name));
     for (const ref of [it.imageOriginalId, it.imageCutoutId, it.imageThumbId]) {
       if (ref && !imageIds.has(ref)) {
-        warnings.push(`Une photo de « ${it.name} » est absente : le vêtement sera restauré sans elle.`);
+        warnings.push(tr("Une photo de « {0} » est absente : le vêtement sera restauré sans elle.", it.name));
         break;
       }
     }

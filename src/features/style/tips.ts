@@ -5,8 +5,9 @@
 import { COLORS } from "@/lib/colors";
 import type { EngineItem } from "../generator/engine";
 import { colorName, effectiveSeasons, formality, harmonious, NEUTRALS, SEASON_LABELS } from "../generator/rules";
+import { tr } from "@/lib/i18n";
 
-const list = (words: string[]) => (words.length <= 1 ? words.join("") : `${words.slice(0, -1).join(", ")} et ${words[words.length - 1]}`);
+const list = (words: string[]) => (words.length <= 1 ? words.join("") : tr("{0} et {1}", words.slice(0, -1).join(", "), words[words.length - 1]));
 
 export function wearingTips(piece: EngineItem, wardrobe: EngineItem[]): string[] {
   const tips: string[] = [];
@@ -18,39 +19,39 @@ export function wearingTips(piece: EngineItem, wardrobe: EngineItem[]): string[]
   if (NEUTRALS.has(piece.primaryColor)) {
     const accents = ownedColors.filter((c) => !NEUTRALS.has(c)).slice(0, 3).map(colorName);
     tips.push(
-      `Le ${colorName(piece.primaryColor)} est une couleur basique : il s'accorde avec tout votre dressing.` +
-        (accents.length ? ` Pour une touche de couleur, essayez-le avec du ${list(accents)}.` : ""),
+      tr("Le {0} est une couleur basique : il s'accorde avec tout votre dressing.", colorName(piece.primaryColor)) +
+        (accents.length ? tr(" Pour une touche de couleur, essayez-le avec du {0}.", list(accents)) : ""),
     );
   } else {
     const friends = ownedColors.filter((c) => !NEUTRALS.has(c) && c !== piece.primaryColor && harmonious(c, piece.primaryColor)).map(colorName);
     tips.push(
-      `Mettez le ${colorName(piece.primaryColor)} en valeur avec des basiques${neutrals.length ? ` (${list(neutrals)})` : ""}.` +
-        (friends.length ? ` Il s'accorde aussi avec le ${list(friends.slice(0, 2))} de votre dressing.` : " Évitez d'y associer plusieurs autres couleurs vives."),
+      tr("Mettez le {0} en valeur avec des basiques{1}.", colorName(piece.primaryColor), neutrals.length ? ` (${list(neutrals)})` : "") +
+        (friends.length ? tr(" Il s'accorde aussi avec le {0} de votre dressing.", list(friends.slice(0, 2))) : tr(" Évitez d'y associer plusieurs autres couleurs vives.")),
     );
   }
 
   // Allure
   const f = formality(piece);
-  if (f !== null && f >= 3) tips.push("Pièce habillée : escarpins, mocassins ou bottines fines et un sac structuré la complètent.");
+  if (f !== null && f >= 3) tips.push(tr("Pièce habillée : escarpins, mocassins ou bottines fines et un sac structuré la complètent."));
   else if (f !== null && f <= 1.5)
-    tips.push("Pièce décontractée : jean et baskets lui vont bien. Pour l'élever, ajoutez un blazer ou des mocassins.");
-  else tips.push("Pièce polyvalente : selon les chaussures et le sac, elle passe du quotidien au bureau.");
+    tips.push(tr("Pièce décontractée : jean et baskets lui vont bien. Pour l'élever, ajoutez un blazer ou des mocassins."));
+  else tips.push(tr("Pièce polyvalente : selon les chaussures et le sac, elle passe du quotidien au bureau."));
 
   // Selon le type de pièce
   const byslot: Partial<Record<EngineItem["slot"], string>> = {
-    outerwear: "Portez-la ouverte sur une base unie : elle reste la pièce forte de la tenue.",
-    onepiece: "Une ceinture marque la taille ; une veste courte la rend plus quotidienne.",
-    bottom: "Un haut rentré (ou à demi rentré) allonge la silhouette.",
-    top: "Rentré dans un bas taille haute pour une allure nette, ou porté libre pour un style plus détendu.",
-    shoes: "Accordez la couleur des chaussures à celle du sac ou de la ceinture pour une tenue harmonieuse.",
-    bag: "Le sac peut reprendre une couleur présente ailleurs dans la tenue (chaussures, foulard).",
-    accessory: "Un seul accessoire marquant suffit : laissez le reste de la tenue sobre.",
+    outerwear: tr("Portez-la ouverte sur une base unie : elle reste la pièce forte de la tenue."),
+    onepiece: tr("Une ceinture marque la taille ; une veste courte la rend plus quotidienne."),
+    bottom: tr("Un haut rentré (ou à demi rentré) allonge la silhouette."),
+    top: tr("Rentré dans un bas taille haute pour une allure nette, ou porté libre pour un style plus détendu."),
+    shoes: tr("Accordez la couleur des chaussures à celle du sac ou de la ceinture pour une tenue harmonieuse."),
+    bag: tr("Le sac peut reprendre une couleur présente ailleurs dans la tenue (chaussures, foulard)."),
+    accessory: tr("Un seul accessoire marquant suffit : laissez le reste de la tenue sobre."),
   };
   if (byslot[piece.slot]) tips.push(byslot[piece.slot]!);
 
   // Saison
   const seasons = effectiveSeasons(piece);
-  if (seasons.length && seasons.length < 4) tips.push(`À porter de préférence en ${list(seasons.map((s) => SEASON_LABELS[s]))}.`);
+  if (seasons.length && seasons.length < 4) tips.push(tr("À porter de préférence en {0}.", list(seasons.map((s) => tr(SEASON_LABELS[s])))));
 
   return tips;
 }

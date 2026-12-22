@@ -1,6 +1,7 @@
 import { getDB, type WishlistItem } from "@/lib/db";
 import type { EncodedImage } from "@/lib/images/process";
 import { uuid } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 export interface WishFields {
   name: string;
@@ -28,7 +29,7 @@ export function cleanLink(link?: string): string | undefined {
 function clean(f: WishFields): WishFields {
   const opt = (s?: string) => (s && s.trim() ? s.trim() : undefined);
   return {
-    name: f.name.trim() || "Article",
+    name: f.name.trim() || tr("Article"),
     brand: opt(f.brand),
     categoryId: f.categoryId || undefined,
     color: f.color || undefined,

@@ -14,6 +14,7 @@ import { ColorPicker } from "./ColorPicker";
 import type { QuickItem } from "./quickAdd";
 import { deleteItem, suggestName, updateItem, type ItemFields } from "./repository";
 import { SEASONS } from "./vocabulary";
+import { tr } from "@/lib/i18n";
 
 /**
  * Compléments facultatifs d'un vêtement qui vient d'être déposé.
@@ -40,14 +41,14 @@ export function QuickItemSheet({ item, open, onClose }: { item: QuickItem; open:
     const saved = { ...next, name: next.name.trim() || auto };
     queue.current = queue.current
       .then(() => updateItem(item.id, saved, {}))
-      .catch((e) => toast.show(e instanceof Error ? e.message : "Enregistrement impossible."));
+      .catch((e) => toast.show(e instanceof Error ? e.message : tr("Enregistrement impossible.")));
   };
 
   const undo = async () => {
     onClose();
     await queue.current;
     await deleteItem(item.id);
-    toast.show("Ajout annulé.");
+    toast.show(tr("Ajout annulé."));
   };
 
   const openFull = async () => {
@@ -57,45 +58,45 @@ export function QuickItemSheet({ item, open, onClose }: { item: QuickItem; open:
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Ajouté à votre dressing">
+    <BottomSheet open={open} onClose={onClose} title={tr("Ajouté à votre dressing")}>
       <div className="-mx-5 max-h-[62dvh] space-y-5 overflow-y-auto px-5 pb-2">
         <div className="flex items-center gap-4">
           <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-sand/60">
             {url && (
               // eslint-disable-next-line @next/next/no-img-element -- image locale (Blob)
-              <img src={url} alt="Vêtement ajouté" className={cn("size-full object-contain", item.isCutout && "p-2 drop-shadow-md")} />
+              <img src={url} alt={tr("Vêtement ajouté")} className={cn("size-full object-contain", item.isCutout && "p-2 drop-shadow-md")} />
             )}
           </div>
           <p className="text-sm leading-relaxed text-muted">
             {item.isCutout
-              ? "C'est enregistré. Précisez la catégorie si besoin, le reste peut attendre."
-              : "C'est enregistré avec son fond : ouvrez la fiche complète pour le détourer."}
+              ? tr("C'est enregistré. Précisez la catégorie si besoin, le reste peut attendre.")
+              : tr("C'est enregistré avec son fond : ouvrez la fiche complète pour le détourer.")}
           </p>
         </div>
 
-        <Field label="Catégorie">
+        <Field label={tr("Catégorie")}>
           <div className="flex flex-wrap gap-2">
             {categories?.map((c) => (
               <ChoiceChip key={c.id} selected={c.id === fields.categoryId} onClick={() => change({ categoryId: c.id, subcategory: undefined })}>
-                {c.name}
+                {tr(c.name)}
               </ChoiceChip>
             ))}
           </div>
         </Field>
 
         {category && category.subcategories.length > 0 && (
-          <Field label="Type">
+          <Field label={tr("Type")}>
             <div className="flex flex-wrap gap-2">
               {category.subcategories.map((s) => (
                 <ChoiceChip key={s} selected={fields.subcategory === s} onClick={() => change({ subcategory: fields.subcategory === s ? undefined : s })}>
-                  {s}
+                  {tr(s)}
                 </ChoiceChip>
               ))}
             </div>
           </Field>
         )}
 
-        <Field label="Nom" htmlFor="quick-name">
+        <Field label={tr("Nom")} htmlFor="quick-name">
           <TextInput
             id="quick-name"
             value={nameTouched ? fields.name : ""}
@@ -108,19 +109,19 @@ export function QuickItemSheet({ item, open, onClose }: { item: QuickItem; open:
           />
         </Field>
 
-        <Field label="Couleur principale" hint="Détectée automatiquement — modifiable.">
+        <Field label={tr("Couleur principale")} hint={tr("Détectée automatiquement — modifiable.")}>
           <ColorPicker
-            label="Couleur principale"
+            label={tr("Couleur principale")}
             value={[fields.primaryColor]}
             onToggle={(id) => change({ primaryColor: id, secondaryColors: fields.secondaryColors.filter((c) => c !== id) })}
           />
         </Field>
 
-        <Field label="Marque (facultatif)" htmlFor="quick-brand">
+        <Field label={tr("Marque (facultatif)")} htmlFor="quick-brand">
           <TextInput id="quick-brand" value={fields.brand ?? ""} maxLength={40} onChange={(e) => change({ brand: e.target.value })} />
         </Field>
 
-        <Field label="Saisons (facultatif)">
+        <Field label={tr("Saisons (facultatif)")}>
           <div className="flex flex-wrap gap-2">
             {SEASONS.map((s) => (
               <ChoiceChip
@@ -128,7 +129,7 @@ export function QuickItemSheet({ item, open, onClose }: { item: QuickItem; open:
                 selected={fields.seasons.includes(s.id)}
                 onClick={() => change({ seasons: fields.seasons.includes(s.id) ? fields.seasons.filter((x: Season) => x !== s.id) : [...fields.seasons, s.id] })}
               >
-                {s.label}
+                {tr(s.label)}
               </ChoiceChip>
             ))}
           </div>
@@ -136,16 +137,16 @@ export function QuickItemSheet({ item, open, onClose }: { item: QuickItem; open:
 
         <div className="flex justify-between">
           <Button variant="ghost" size="sm" onClick={undo}>
-            Annuler l&apos;ajout
+            {tr("Annuler l'ajout")}
           </Button>
           <Button variant="ghost" size="sm" onClick={openFull}>
-            Fiche complète
+            {tr("Fiche complète")}
           </Button>
         </div>
       </div>
       <div className="mt-4 border-t border-line pt-4">
         <Button className="w-full" onClick={onClose}>
-          Terminé
+          {tr("Terminé")}
         </Button>
       </div>
     </BottomSheet>

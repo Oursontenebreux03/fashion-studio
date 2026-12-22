@@ -4,6 +4,8 @@
  */
 import { colorDistance, getColor, hexToRgb } from "@/lib/colors";
 import type { Category, WardrobeItem } from "@/lib/db";
+import { tr } from "@/lib/i18n";
+import { withFrenchWords } from "@/lib/i18n/understand";
 
 export interface WishLike {
   name: string;
@@ -24,7 +26,7 @@ const norm = (s: string) =>
     .replace(/[̀-ͯ]/g, "");
 const stems = (s: string) =>
   new Set(
-    norm(s)
+    withFrenchWords(norm(s))
       .split(/[^a-z0-9]+/)
       .filter((w) => w.length >= 3)
       .map((w) => w.replace(/(es|s|e)$/, "")),
@@ -48,26 +50,26 @@ export function findSimilar(wish: WishLike, items: WardrobeItem[], categories: C
     const reasons: string[] = [];
     if (wish.categoryId && it.categoryId === wish.categoryId) {
       score += 3;
-      reasons.push("même catégorie");
+      reasons.push(tr("même catégorie"));
     } else if (wishSlot && slotOf.get(it.categoryId) === wishSlot) {
       score += 2;
-      reasons.push("même type de pièce");
+      reasons.push(tr("même type de pièce"));
     }
     if (wish.color) {
       const colors = [it.primaryColor, ...it.secondaryColors];
       if (colors.includes(wish.color)) {
         score += 3;
-        reasons.push("même couleur");
+        reasons.push(tr("même couleur"));
       } else if (colors.some((c) => colorsClose(c, wish.color!))) {
         score += 1.5;
-        reasons.push("couleur proche");
+        reasons.push(tr("couleur proche"));
       }
     }
     const itemWords = stems(`${it.name} ${it.subcategory ?? ""}`);
     const common = [...wishWords].filter((w) => itemWords.has(w));
     if (common.length) {
       score += 2 * common.length;
-      reasons.push("nom ou type semblable");
+      reasons.push(tr("nom ou type semblable"));
     }
     // Il faut au moins deux indices concordants pour parler de pièce similaire.
     if (score >= 5) out.push({ item: it, score, reasons });

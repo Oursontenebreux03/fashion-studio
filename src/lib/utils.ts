@@ -1,3 +1,4 @@
+import { locale, tr } from "@/lib/i18n";
 /** Concatène des classes CSS en ignorant les valeurs vides. */
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(" ");
@@ -31,15 +32,15 @@ export function todayISODate(date = new Date()): string {
 /** Formate un nombre d'octets en Ko / Mo / Go lisibles. */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 o";
-  const units = ["o", "Ko", "Mo", "Go"];
+  const units = ["o", tr("Ko"), tr("Mo"), tr("Go")];
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   const value = bytes / 1024 ** i;
-  return `${value.toLocaleString("fr-FR", { maximumFractionDigits: i === 0 ? 0 : 1 })} ${units[i]}`;
+  return `${value.toLocaleString(locale(), { maximumFractionDigits: i === 0 ? 0 : 1 })} ${units[i]}`;
 }
 
 /** Salutation selon l'heure. */
 export function greeting(date = new Date()): string {
   const h = date.getHours();
-  if (h >= 5 && h < 18) return "Bonjour";
-  return "Bonsoir";
+  if (h >= 5 && h < 18) return tr("Bonjour");
+  return tr("Bonsoir");
 }

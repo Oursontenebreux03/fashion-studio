@@ -20,8 +20,9 @@ import { learnFromItemIds } from "../style/dna";
 import { PieceImage } from "./PieceImage";
 import { deleteOutfit, toggleOutfitFavorite, updateOutfit, wearToday } from "./repository";
 import { useOutfitLibrary } from "./useOutfitLibrary";
+import { locale, tr } from "@/lib/i18n";
 
-const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long" });
+const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "long" });
 
 /** Fiche d'une tenue : pièces, collections, notes, planification, historique. */
 export function OutfitDetail({ id }: { id: string }) {
@@ -52,8 +53,8 @@ export function OutfitDetail({ id }: { id: string }) {
   if (lib && !entry) {
     return (
       <>
-        <SubHeader backHref="/tenues/" backLabel="Tenues" />
-        <p className="px-6 py-16 text-center text-muted">Cette tenue n&apos;existe plus.</p>
+        <SubHeader backHref="/tenues/" backLabel={tr("Tenues")} />
+        <p className="px-6 py-16 text-center text-muted">{tr("Cette tenue n'existe plus.")}</p>
       </>
     );
   }
@@ -65,12 +66,12 @@ export function OutfitDetail({ id }: { id: string }) {
     <>
       <SubHeader
         backHref="/tenues/"
-        backLabel="Tenues"
+        backLabel={tr("Tenues")}
         action={
           outfit && (
             <button
               type="button"
-              aria-label={outfit.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+              aria-label={outfit.favorite ? tr("Retirer des favoris") : tr("Ajouter aux favoris")}
               aria-pressed={outfit.favorite}
               onClick={async () => {
                 await toggleOutfitFavorite(outfit.id);
@@ -86,7 +87,7 @@ export function OutfitDetail({ id }: { id: string }) {
       {outfit && (
         <main className="page-in mx-auto max-w-lg px-5 pt-4 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
           <p className="eyebrow">
-            {pieces.length} pièce{pieces.length > 1 ? "s" : ""} · créée le {new Date(outfit.createdAt).toLocaleDateString("fr-FR")}
+            {tr("{0} pièce{1} · créée le {2}", pieces.length, pieces.length > 1 ? "s" : "", new Date(outfit.createdAt).toLocaleDateString(locale()))}
           </p>
           <h1 className="font-display mt-1 text-[2.1rem] leading-tight" data-testid="outfit-name">
             {outfit.name}
@@ -95,7 +96,7 @@ export function OutfitDetail({ id }: { id: string }) {
             <div className="mt-2 flex flex-wrap gap-1.5" data-testid="outfit-collections">
               {collectionNames.map((c) => (
                 <span key={c.id} className="rounded-full bg-blush/60 px-2.5 py-1 text-[11.5px] font-medium">
-                  {c.name}
+                  {tr(c.name)}
                 </span>
               ))}
             </div>
@@ -105,20 +106,20 @@ export function OutfitDetail({ id }: { id: string }) {
             {pieces.map((p) => (
               <Link key={p.id} href={`/dressing/article/?id=${p.id}`} className="rounded-[1.2rem] border border-line bg-ivory p-1.5">
                 <PieceImage thumbId={p.imageThumbId} cutout={Boolean(p.imageCutoutId)} alt={p.name} className="aspect-square rounded-[0.9rem]" />
-                <p className="eyebrow mt-2 px-1.5 !text-[10px]">{SLOT_NAMES[p.slot]}</p>
+                <p className="eyebrow mt-2 px-1.5 !text-[10px]">{tr(SLOT_NAMES[p.slot])}</p>
                 <p className="truncate px-1.5 pb-1 text-[13px] font-medium">{p.name}</p>
               </Link>
             ))}
             {pieces.length === 0 && (
               <p className="col-span-2 flex items-center gap-2 py-6 text-sm text-muted">
-                <Shirt className="size-4" /> Les pièces de cette tenue ont été retirées du dressing.
+                <Shirt className="size-4" />{" "}{tr("Les pièces de cette tenue ont été retirées du dressing.")}
               </p>
             )}
           </div>
 
           {outfit.notes && (
             <Card className="mt-4 p-4">
-              <p className="eyebrow mb-1">Notes</p>
+              <p className="eyebrow mb-1">{tr("Notes")}</p>
               <p className="text-sm whitespace-pre-line">{outfit.notes}</p>
             </Card>
           )}
@@ -130,13 +131,13 @@ export function OutfitDetail({ id }: { id: string }) {
               onClick={async () => {
                 await wearToday(outfit.itemIds, outfit.id);
                 await learnFromItemIds(outfit.itemIds, "wear");
-                toast.show("Tenue notée pour aujourd'hui.");
+                toast.show(tr("Tenue notée pour aujourd'hui."));
               }}
             >
-              Je la porte
+              {tr("Je la porte")}
             </Button>
             <Button variant="secondary" icon={<CalendarPlus className="size-4" />} onClick={() => setPlanOpen(true)}>
-              Planifier
+              {tr("Planifier")}
             </Button>
             <Button
               variant="secondary"
@@ -146,50 +147,50 @@ export function OutfitDetail({ id }: { id: string }) {
                 setEditOpen(true);
               }}
             >
-              Modifier
+              {tr("Modifier")}
             </Button>
             <ButtonLink href={`/generateur/?modifier=${outfit.id}`} variant="secondary" className="whitespace-nowrap !px-3">
-              Changer les pièces
+              {tr("Changer les pièces")}
             </ButtonLink>
           </div>
           <ButtonLink href={`/cabine/?tenue=${outfit.id}`} variant="ghost" className="mt-3 w-full" icon={<PersonStanding className="size-4" />}>
-            {outfit.fitting ? "Ouvrir en cabine" : "Essayer en cabine"}
+            {outfit.fitting ? tr("Ouvrir en cabine") : tr("Essayer en cabine")}
           </ButtonLink>
 
           <Card className="mt-6 divide-y divide-line text-sm">
             <div className="px-4 py-3">
-              <p className="eyebrow mb-1">Planifiée</p>
-              <p data-testid="outfit-planned">{history?.planned.length ? history.planned.map(fmt).join(" · ") : "Pas de date prévue"}</p>
+              <p className="eyebrow mb-1">{tr("Planifiée")}</p>
+              <p data-testid="outfit-planned">{history?.planned.length ? history.planned.map(fmt).join(" · ") : tr("Pas de date prévue")}</p>
             </div>
             <div className="px-4 py-3">
-              <p className="eyebrow mb-1">Portée</p>
+              <p className="eyebrow mb-1">{tr("Portée")}</p>
               <p data-testid="outfit-worn">
-                {history?.worn.length ? `${history.worn.length} fois — dernière : ${fmt(history.worn[0])}` : "Pas encore portée"}
+                {history?.worn.length ? tr("{0} fois — dernière : {1}", history.worn.length, fmt(history.worn[0])) : tr("Pas encore portée")}
               </p>
             </div>
           </Card>
 
           <Button variant="ghost" className="mt-6 w-full text-danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
-            Supprimer cette tenue
+            {tr("Supprimer cette tenue")}
           </Button>
         </main>
       )}
 
-      <BottomSheet open={editOpen} onClose={() => setEditOpen(false)} title="Modifier la tenue">
+      <BottomSheet open={editOpen} onClose={() => setEditOpen(false)} title={tr("Modifier la tenue")}>
         <form
           className="-mx-5 max-h-[64dvh] space-y-5 overflow-y-auto px-5 pb-1"
           onSubmit={async (e) => {
             e.preventDefault();
             await updateOutfit(id, draft);
             setEditOpen(false);
-            toast.show("Tenue mise à jour.");
+            toast.show(tr("Tenue mise à jour."));
           }}
         >
-          <Field label="Nom" htmlFor="outfit-name-input">
+          <Field label={tr("Nom")} htmlFor="outfit-name-input">
             <TextInput id="outfit-name-input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={60} />
           </Field>
-          <Field label="Collections">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Collections de la tenue">
+          <Field label={tr("Collections")}>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Collections de la tenue")}>
               {lib?.collections.map((c) => (
                 <ChoiceChip
                   key={c.id}
@@ -201,26 +202,26 @@ export function OutfitDetail({ id }: { id: string }) {
                     })
                   }
                 >
-                  {c.name}
+                  {tr(c.name)}
                 </ChoiceChip>
               ))}
             </div>
           </Field>
-          <Field label="Notes" htmlFor="outfit-notes">
-            <TextArea id="outfit-notes" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} maxLength={400} placeholder="Occasion, accessoires à ajouter…" />
+          <Field label={tr("Notes")} htmlFor="outfit-notes">
+            <TextArea id="outfit-notes" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} maxLength={400} placeholder={tr("Occasion, accessoires à ajouter…")} />
           </Field>
           <div className="flex gap-3 border-t border-line pt-4">
             <Button variant="ghost" className="flex-1" onClick={() => setEditOpen(false)}>
-              Annuler
+              {tr("Annuler")}
             </Button>
             <Button type="submit" className="flex-1">
-              Enregistrer
+              {tr("Enregistrer")}
             </Button>
           </div>
         </form>
       </BottomSheet>
 
-      <BottomSheet open={planOpen} onClose={() => setPlanOpen(false)} title="Planifier la tenue">
+      <BottomSheet open={planOpen} onClose={() => setPlanOpen(false)} title={tr("Planifier la tenue")}>
         <form
           className="space-y-4"
           onSubmit={async (e) => {
@@ -229,36 +230,35 @@ export function OutfitDetail({ id }: { id: string }) {
             await planEntry({ date: planDate, itemIds: outfit.itemIds, outfitId: outfit.id, event: planEvent });
             setPlanOpen(false);
             setPlanEvent("");
-            toast.show(`Tenue planifiée le ${fmt(planDate)}.`);
+            toast.show(tr("Tenue planifiée le {0}.", fmt(planDate)));
           }}
         >
-          <Field label="Date" htmlFor="plan-date">
+          <Field label={tr("Date")} htmlFor="plan-date">
             <TextInput id="plan-date" type="date" value={planDate} min={todayISODate()} onChange={(e) => setPlanDate(e.target.value)} required />
           </Field>
-          <Field label="Événement (facultatif)" htmlFor="plan-event">
-            <TextInput id="plan-event" value={planEvent} onChange={(e) => setPlanEvent(e.target.value)} maxLength={60} placeholder="Dîner, réunion, mariage…" />
+          <Field label={tr("Événement (facultatif)")} htmlFor="plan-event">
+            <TextInput id="plan-event" value={planEvent} onChange={(e) => setPlanEvent(e.target.value)} maxLength={60} placeholder={tr("Dîner, réunion, mariage…")} />
           </Field>
           <Button type="submit" className="w-full">
-            Planifier
+            {tr("Planifier")}
           </Button>
         </form>
       </BottomSheet>
 
       <ConfirmSheet
         open={confirmDelete}
-        title="Supprimer cette tenue ?"
-        confirmLabel="Supprimer"
+        title={tr("Supprimer cette tenue ?")}
+        confirmLabel={tr("Supprimer")}
         danger
         onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => {
           await deleteOutfit(id);
           setConfirmDelete(false);
-          toast.show("Tenue supprimée.");
+          toast.show(tr("Tenue supprimée."));
           router.replace("/tenues/");
         }}
       >
-        « {outfit?.name} » sera retirée de vos tenues. Les vêtements restent dans votre dressing, et les dates déjà planifiées
-        gardent leurs pièces.
+        {tr("« {0} » sera retirée de vos tenues. Les vêtements restent dans votre dressing, et les dates déjà planifiées gardent leurs pièces.", outfit?.name)}
       </ConfirmSheet>
     </>
   );

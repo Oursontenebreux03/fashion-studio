@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bodyFiles, photoBody, PHOTO_SIZE, type PhotoBodyId } from "./photoBodies";
 import { buildSkinModel, recolor, toneRgb, type SkinModel } from "./skinTone";
+import { tr } from "@/lib/i18n";
 
 /** Les deux calques d'un corps photo (adresses locales) : le corps, et sa propre tête. */
 export interface BodyLayers {
@@ -67,7 +68,7 @@ async function cut(px: Uint8ClampedArray, split: Uint8ClampedArray, channel: 0 |
     }
   ctx.putImageData(out, 0, 0);
   const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
-  if (!blob) throw new Error("Image du corps impossible à créer");
+  if (!blob) throw new Error(tr("Image du corps impossible à créer"));
   const url = URL.createObjectURL(blob);
   const ready = new Image(); // déjà décodée : pas de clignotement quand elle remplace la précédente
   ready.src = url;

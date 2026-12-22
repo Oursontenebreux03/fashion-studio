@@ -11,6 +11,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: "http://localhost:4173",
+    locale: "fr-FR", // l'interface suit la langue du navigateur
     trace: "retain-on-failure",
   },
   projects: [{ name: "mobile-chrome", use: { ...devices["Pixel 7"] } }],

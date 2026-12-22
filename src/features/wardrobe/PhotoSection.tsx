@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { useBlobUrl } from "@/hooks/useImageUrl";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 /**
  * Zone photo du formulaire : appareil photo, galerie / fichier, détourage, suppression.
@@ -54,48 +55,48 @@ export function PhotoSection({
       >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element -- image locale (Blob)
-          <img src={url} alt="Photo du vêtement" className={cn("size-full object-contain", isCutout && "p-6 drop-shadow-xl")} />
+          <img src={url} alt={tr("Photo du vêtement")} className={cn("size-full object-contain", isCutout && "p-6 drop-shadow-xl")} />
         ) : (
           <div className="flex flex-col items-center gap-4 px-6 text-center">
             <div className="grid size-16 place-items-center rounded-full bg-sand/70 text-mocha">
               <Camera className="size-7" strokeWidth={1.4} />
             </div>
-            <p className="font-display text-2xl">Ajoutez une photo</p>
+            <p className="font-display text-2xl">{tr("Ajoutez une photo")}</p>
             <p className="text-sm leading-relaxed text-muted">
-              Astuce : posez le vêtement à plat sur un fond uni et clair pour un détourage net.
+              {tr("Astuce : posez le vêtement à plat sur un fond uni et clair pour un détourage net.")}
             </p>
             <p className="text-sm leading-relaxed text-muted">
-              Sur iPhone : dans Photos, maintenez le doigt sur le vêtement, puis glissez-le ici avec l&apos;autre main.
+              {tr("Sur iPhone : dans Photos, maintenez le doigt sur le vêtement, puis glissez-le ici avec l'autre main.")}
             </p>
           </div>
         )}
         {busy && (
-          <div className="absolute inset-0 grid place-items-center bg-cream/70 text-sm font-medium text-mocha">Traitement de la photo…</div>
+          <div className="absolute inset-0 grid place-items-center bg-cream/70 text-sm font-medium text-mocha">{tr("Traitement de la photo…")}</div>
         )}
         {isCutout && (
-          <span className="absolute top-3 left-3 rounded-full bg-ivory/90 px-2.5 py-1 text-[11px] font-medium text-mocha">Détouré</span>
+          <span className="absolute top-3 left-3 rounded-full bg-ivory/90 px-2.5 py-1 text-[11px] font-medium text-mocha">{tr("Détouré")}</span>
         )}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button variant="secondary" size="sm" onClick={() => cameraRef.current?.click()} disabled={busy} icon={<Camera className="size-4" />}>
-          Prendre une photo
+          {tr("Prendre une photo")}
         </Button>
         <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()} disabled={busy} icon={<ImagePlus className="size-4" />}>
-          {preview ? "Remplacer" : "Galerie / fichier"}
+          {preview ? tr("Remplacer") : tr("Galerie / fichier")}
         </Button>
         {preview && (
           <>
             <Button variant="blush" size="sm" onClick={onCutout} disabled={busy} icon={<Scissors className="size-4" />}>
-              {isCutout ? "Retoucher" : "Détourer"}
+              {isCutout ? tr("Retoucher") : tr("Détourer")}
             </Button>
             {isCutout && hasOriginal ? (
               <Button variant="ghost" size="sm" onClick={onRemoveCutout} disabled={busy}>
-                Photo d&apos;origine
+                {tr("Photo d'origine")}
               </Button>
             ) : (
               <Button variant="ghost" size="sm" onClick={onRemove} disabled={busy} icon={<Trash2 className="size-4" />}>
-                Retirer
+                {tr("Retirer")}
               </Button>
             )}
           </>

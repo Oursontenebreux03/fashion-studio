@@ -26,11 +26,12 @@ import { parseRequest } from "../style/intents";
 import { useStyleDNA } from "../style/useStyleDNA";
 import { useWeather } from "../weather/useWeather";
 import { deleteEntry, isoDate, markEntryWorn, parseISODate, planEntry, updateEntry, weekDates } from "./repository";
+import { locale, tr } from "@/lib/i18n";
 
-const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];
+const WEEKDAYS = "L M M J V S D";
 const sig = (ids: string[]) => [...ids].sort().join("|");
-const fmtLong = (d: string) => parseISODate(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const fmtShort = (d: string) => parseISODate(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+const fmtLong = (d: string) => parseISODate(d).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
+const fmtShort = (d: string) => parseISODate(d).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 const addDays = (d: string, n: number) => {
   const x = parseISODate(d);
   x.setDate(x.getDate() + n);
@@ -99,11 +100,11 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
     if (entry.itemIds.length < 2) return [];
     const out: string[] = [];
     for (const w of all?.worn ?? []) {
-      if (w.date < entry.date && w.date >= addDays(entry.date, -21) && sig(w.itemIds) === s) out.push(`déjà portée le ${fmtShort(w.date)}`);
+      if (w.date < entry.date && w.date >= addDays(entry.date, -21) && sig(w.itemIds) === s) out.push(tr("déjà portée le {0}", fmtShort(w.date)));
     }
     for (const e of all?.entries ?? []) {
       if (e.id !== entry.id && !e.worn && sig(e.itemIds) === s && Math.abs(parseISODate(e.date).getTime() - parseISODate(entry.date).getTime()) <= 7 * 86_400_000) {
-        out.push(`aussi prévue le ${fmtShort(e.date)}`);
+        out.push(tr("aussi prévue le {0}", fmtShort(e.date)));
       }
     }
     return [...new Set(out)];
@@ -136,10 +137,10 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
   const suggestDay = async () => {
     if (!day) return;
     const p = suggestFor(day, new Set(), chooseEvent);
-    if (!p) return toast.show("Pas assez de pièces pour proposer une tenue.");
+    if (!p) return toast.show(tr("Pas assez de pièces pour proposer une tenue."));
     await planEntry({ date: day, itemIds: Object.values(p.look).map((i) => i!.id), event: chooseEvent });
     setChooseEvent("");
-    toast.show("Tenue proposée et planifiée.");
+    toast.show(tr("Tenue proposée et planifiée."));
   };
 
   const weekToFill = day && today ? weekDates(parseISODate(day)).filter((d) => d >= today && !(plannedBy.get(d)?.length)) : [];
@@ -155,7 +156,7 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
       n++;
     }
     setWeekConfirm(false);
-    toast.show(n ? `${n} tenue${n > 1 ? "s" : ""} préparée${n > 1 ? "s" : ""} pour la semaine.` : "Rien à préparer.");
+    toast.show(n ? tr("{0} tenue{1} préparée{2} pour la semaine.", n, n > 1 ? "s" : "", n > 1 ? "s" : "") : tr("Rien à préparer."));
   };
 
   const dayPlanned = day ? (plannedBy.get(day) ?? []) : [];
@@ -164,12 +165,12 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Planifier"
-        title="Calendrier"
+        eyebrow={tr("Planifier")}
+        title={tr("Calendrier")}
         action={
           !missing.length && (
             <Button size="sm" variant="secondary" icon={<CalendarRange className="size-4" />} onClick={() => setWeekConfirm(true)} disabled={!engine || !today}>
-              Ma semaine
+              {tr("Ma semaine")}
             </Button>
           )
         }
@@ -179,18 +180,18 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
         {/* Mois */}
         <Card className="p-3">
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" aria-label="Mois précédent" onClick={() => setMonthOffset((m) => m - 1)} className="grid size-9 place-items-center rounded-full hover:bg-sand">
+            <button type="button" aria-label={tr("Mois précédent")} onClick={() => setMonthOffset((m) => m - 1)} className="grid size-9 place-items-center rounded-full hover:bg-sand">
               <ChevronLeft className="size-5" />
             </button>
             <p className="font-display text-xl capitalize" data-testid="month-label">
-              {month?.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) ?? " "}
+              {month?.toLocaleDateString(locale(), { month: "long", year: "numeric" }) ?? " "}
             </p>
-            <button type="button" aria-label="Mois suivant" onClick={() => setMonthOffset((m) => m + 1)} className="grid size-9 place-items-center rounded-full hover:bg-sand">
+            <button type="button" aria-label={tr("Mois suivant")} onClick={() => setMonthOffset((m) => m + 1)} className="grid size-9 place-items-center rounded-full hover:bg-sand">
               <ChevronRight className="size-5" />
             </button>
           </div>
           <div className="grid grid-cols-7 text-center text-[11px] font-medium text-muted">
-            {WEEKDAYS.map((w, i) => (
+            {tr(WEEKDAYS).split(" ").map((w, i) => (
               <span key={i} className="py-1">
                 {w}
               </span>
@@ -207,7 +208,7 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
                   key={c.iso}
                   type="button"
                   role="gridcell"
-                  aria-label={`${fmtLong(c.iso)}${planned ? `, ${planned} tenue planifiée` : ""}${worn ? ", tenue portée" : ""}`}
+                  aria-label={`${fmtLong(c.iso)}${planned ? tr(", {0} tenue planifiée", planned) : ""}${worn ? tr(", tenue portée") : ""}`}
                   aria-selected={isSel}
                   onClick={() => {
                     setSelected(c.iso);
@@ -230,10 +231,10 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
           </div>
           <div className="mt-2 flex justify-center gap-4 text-[11px] text-muted">
             <span className="flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-blush-deep" /> planifiée
+              <span className="size-1.5 rounded-full bg-blush-deep" />{" "}{tr("planifiée")}
             </span>
             <span className="flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-mocha" /> portée
+              <span className="size-1.5 rounded-full bg-mocha" />{" "}{tr("portée")}
             </span>
           </div>
         </Card>
@@ -252,12 +253,12 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
                   <div className="flex gap-3">
                     <LookCollage pieces={pieces} className="w-24 shrink-0 rounded-xl" />
                     <div className="min-w-0 flex-1">
-                      <p className="eyebrow !text-[10px]">{e.worn ? "Portée" : "Prévue"}</p>
-                      <p className="truncate text-sm font-medium">{e.event ?? outfit?.name ?? "Tenue planifiée"}</p>
+                      <p className="eyebrow !text-[10px]">{e.worn ? tr("Portée") : tr("Prévue")}</p>
+                      <p className="truncate text-sm font-medium">{e.event ?? outfit?.name ?? tr("Tenue planifiée")}</p>
                       <p className="line-clamp-2 text-[11.5px] text-muted">{pieces.map((p) => p.name).join(" · ")}</p>
                       {repeats.length > 0 && (
                         <p className="mt-1 flex items-start gap-1 text-[11.5px] text-danger" data-testid="repeat-warning">
-                          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> Combinaison {repeats.join(", ")}
+                          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{" "}{tr("Combinaison {0}", repeats.join(", "))}
                         </p>
                       )}
                     </div>
@@ -271,19 +272,19 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
                         onClick={async () => {
                           await markEntryWorn(e);
                           await learnFromItemIds(e.itemIds, "wear");
-                          toast.show("Notée comme portée.");
+                          toast.show(tr("Notée comme portée."));
                         }}
                       >
-                        Portée
+                        {tr("Portée")}
                       </Button>
                     )}
                     <ButtonLink size="sm" variant="secondary" href={`/generateur/?tenue=${e.itemIds.join(",")}`}>
-                      Voir
+                      {tr("Voir")}
                     </ButtonLink>
                     <Button
                       size="sm"
                       variant="ghost"
-                      aria-label="Modifier l'événement"
+                      aria-label={tr("Modifier l'événement")}
                       icon={<Pencil className="size-4" />}
                       onClick={() => {
                         setEditing(e);
@@ -293,11 +294,11 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      aria-label="Retirer du calendrier"
+                      aria-label={tr("Retirer du calendrier")}
                       icon={<Trash2 className="size-4" />}
                       onClick={async () => {
                         await deleteEntry(e.id);
-                        toast.show("Retirée du calendrier.");
+                        toast.show(tr("Retirée du calendrier."));
                       }}
                     />
                   </div>
@@ -307,45 +308,44 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
 
             {dayWorn.length > 0 && (
               <Card className="mb-3 p-3 text-sm">
-                <p className="eyebrow mb-1">Porté ce jour-là</p>
+                <p className="eyebrow mb-1">{tr("Porté ce jour-là")}</p>
                 {dayWorn.map((w) => (
                   <p key={w.id} className="truncate text-[13px]">
                     {(lib?.piecesOf(w.itemIds) ?? []).map((p) => p.name).join(" · ")}
                   </p>
                 ))}
                 <Link href="/tenues/historique/" className="mt-1 inline-block text-xs font-medium text-mocha">
-                  Voir l&apos;historique
+                  {tr("Voir l'historique")}
                 </Link>
               </Card>
             )}
 
-            {dayPlanned.length === 0 && dayWorn.length === 0 && <p className="mb-3 text-sm text-muted">Rien de prévu ce jour-là.</p>}
+            {dayPlanned.length === 0 && dayWorn.length === 0 && <p className="mb-3 text-sm text-muted">{tr("Rien de prévu ce jour-là.")}</p>}
 
             {missing.length ? (
-              <p className="text-sm text-muted">Ajoutez {missing.join(", ")} à votre dressing pour planifier des tenues.</p>
+              <p className="text-sm text-muted">{tr("Ajoutez {0} à votre dressing pour planifier des tenues.", missing.join(", "))}</p>
             ) : (
               <div className="space-y-2">
                 <TextInput
-                  aria-label="Événement"
+                  aria-label={tr("Événement")}
                   value={chooseEvent}
                   onChange={(e) => setChooseEvent(e.target.value)}
                   maxLength={60}
-                  placeholder="Événement (facultatif) : réunion, dîner…"
+                  placeholder={tr("Événement (facultatif) : réunion, dîner…")}
                 />
                 <div className="grid grid-cols-3 gap-2">
                   <Button size="sm" variant="blush" icon={<Sparkles className="size-4" />} onClick={suggestDay} disabled={!engine}>
-                    Proposer
+                    {tr("Proposer")}
                   </Button>
-                  <Button size="sm" variant="secondary" icon={<Layers className="size-4" />} onClick={() => setChooseOpen(true)} disabled={!lib?.outfits.length} aria-label="Mes tenues">
-                    Choisir
+                  <Button size="sm" variant="secondary" icon={<Layers className="size-4" />} onClick={() => setChooseOpen(true)} disabled={!lib?.outfits.length} aria-label={tr("Mes tenues")}>
+                    {tr("Choisir")}
                   </Button>
                   <ButtonLink size="sm" variant="secondary" href={`/generateur/?planifier=${day}`} icon={<WandSparkles className="size-4" />}>
-                    Composer
+                    {tr("Composer")}
                   </ButtonLink>
                 </div>
                 <p className="text-[11px] leading-relaxed text-muted">
-                  « Proposer » tient compte de la saison, de l&apos;événement (« réunion », « dîner »…) et évite les tenues portées ou
-                  prévues récemment.
+                  {tr("« Proposer » tient compte de la saison, de l'événement (« réunion », « dîner »…) et évite les tenues portées ou prévues récemment.")}
                 </p>
               </div>
             )}
@@ -354,20 +354,20 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
       </div>
 
       {/* Choisir une tenue enregistrée */}
-      <BottomSheet open={chooseOpen} onClose={() => setChooseOpen(false)} title="Choisir une tenue">
+      <BottomSheet open={chooseOpen} onClose={() => setChooseOpen(false)} title={tr("Choisir une tenue")}>
         <div className="-mx-5 grid max-h-[58dvh] grid-cols-2 gap-3 overflow-y-auto px-5 pb-2">
           {lib?.outfits.map(({ outfit, pieces }) => (
             <button
               key={outfit.id}
               type="button"
-              aria-label={`Planifier ${outfit.name}`}
+              aria-label={tr("Planifier {0}", outfit.name)}
               className="text-left"
               onClick={async () => {
                 if (!day) return;
                 await planEntry({ date: day, itemIds: outfit.itemIds, outfitId: outfit.id, event: chooseEvent });
                 setChooseOpen(false);
                 setChooseEvent("");
-                toast.show("Tenue planifiée.");
+                toast.show(tr("Tenue planifiée."));
               }}
             >
               <LookCollage pieces={pieces} />
@@ -378,7 +378,7 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
       </BottomSheet>
 
       {/* Modifier l'événement */}
-      <BottomSheet open={editing !== null} onClose={() => setEditing(null)} title="Événement">
+      <BottomSheet open={editing !== null} onClose={() => setEditing(null)} title={tr("Événement")}>
         <form
           onSubmit={async (ev) => {
             ev.preventDefault();
@@ -386,21 +386,20 @@ export function CalendarView({ initialDay }: { initialDay?: string }) {
             setEditing(null);
           }}
         >
-          <TextInput aria-label="Nom de l'événement" value={eventDraft} onChange={(e) => setEventDraft(e.target.value)} maxLength={60} autoFocus />
+          <TextInput aria-label={tr("Nom de l'événement")} value={eventDraft} onChange={(e) => setEventDraft(e.target.value)} maxLength={60} autoFocus />
           <Button type="submit" className="mt-4 w-full">
-            Enregistrer
+            {tr("Enregistrer")}
           </Button>
         </form>
       </BottomSheet>
 
-      <ConfirmSheet open={weekConfirm} title="Préparer ma semaine ?" confirmLabel="Préparer" onCancel={() => setWeekConfirm(false)} onConfirm={prepareWeek}>
+      <ConfirmSheet open={weekConfirm} title={tr("Préparer ma semaine ?")} confirmLabel={tr("Préparer")} onCancel={() => setWeekConfirm(false)} onConfirm={prepareWeek}>
         {weekToFill.length ? (
           <>
-            Une tenue différente sera proposée pour {weekToFill.length} jour{weekToFill.length > 1 ? "s" : ""} sans tenue prévue (
-            {weekToFill.map(fmtShort).join(", ")}), selon la saison et vos goûts. Vous pourrez ensuite les modifier ou les retirer.
+            {tr("Une tenue différente sera proposée pour {0} jour{1} sans tenue prévue ({2}), selon la saison et vos goûts. Vous pourrez ensuite les modifier ou les retirer.", weekToFill.length, weekToFill.length > 1 ? "s" : "", weekToFill.map(fmtShort).join(", "))}
           </>
         ) : (
-          <>Tous les jours restants de cette semaine ont déjà une tenue prévue.</>
+          <>{tr("Tous les jours restants de cette semaine ont déjà une tenue prévue.")}</>
         )}
       </ConfirmSheet>
     </PageTransition>

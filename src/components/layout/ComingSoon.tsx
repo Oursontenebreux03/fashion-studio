@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
+import { tr } from "@/lib/i18n";
 
 /**
  * Rubrique pas encore développée : on le dit clairement, avec la phase
@@ -12,7 +15,7 @@ export function ComingSoon({ icon, phase, intro, features }: { icon: ReactNode; 
         <div className="flex items-center gap-4 border-b border-line bg-sand/40 px-5 py-5">
           <div className="grid size-12 shrink-0 place-items-center rounded-full bg-ivory text-mocha">{icon}</div>
           <div>
-            <p className="eyebrow">En préparation · Phase {phase}</p>
+            <p className="eyebrow">{tr("En préparation · Phase {0}", phase)}</p>
             <p className="mt-1 text-sm leading-snug text-ink">{intro}</p>
           </div>
         </div>

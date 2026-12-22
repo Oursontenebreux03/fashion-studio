@@ -86,6 +86,7 @@ import {
   type Character,
 } from "./store";
 import { usePhotoBody } from "./usePhotoBody";
+import { locale, tr } from "@/lib/i18n";
 
 interface LayerImage {
   url: string;
@@ -102,10 +103,10 @@ const TONE_GRADIENT = `linear-gradient(90deg, ${TONES.map((t) => `rgb(${t.rgb.jo
 
 /** « Brune », « Entre Brune et Foncée », « Couleur d'origine ». */
 function toneLabel(tone: number | undefined): string {
-  if (tone === undefined) return "Couleur d'origine";
+  if (tone === undefined) return tr("Couleur d'origine");
   const i = Math.round(tone);
-  if (Math.abs(tone - i) < 0.01) return TONES[i].label;
-  return `Entre ${TONES[Math.floor(tone)].label.toLowerCase()} et ${TONES[Math.ceil(tone)].label.toLowerCase()}`;
+  if (Math.abs(tone - i) < 0.01) return tr(TONES[i].label);
+  return tr("Entre {0} et {1}", tr(TONES[Math.floor(tone)].label).toLowerCase(), tr(TONES[Math.ceil(tone)].label).toLowerCase());
 }
 
 /**
@@ -317,11 +318,11 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
     }
     const imgs = await ensureImages([it.id]);
     const layer = place(it, imgs.get(it.id), spec, headBox, hAspect);
-    if (!layer) return toast.show("Ajoutez d'abord une photo à cette pièce.");
+    if (!layer) return toast.show(tr("Ajoutez d'abord une photo à cette pièce."));
     const drop = replacedZones(layer.zone as Zone);
     setLayers((ls) => [...ls.filter((l) => !drop.includes(l.zone as Zone)), layer]);
     setSelected(it.id);
-    if (!imgs.get(it.id)?.cutout) toast.show("Photo non détourée : le fond apparaît. Touchez « Détourer » pour un meilleur rendu.");
+    if (!imgs.get(it.id)?.cutout) toast.show(tr("Photo non détourée : le fond apparaît. Touchez « Détourer » pour un meilleur rendu."));
   };
 
   const update = (id: Sel, patch: Partial<FittingLayer> | Partial<HeadBox>) => {
@@ -357,14 +358,14 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
     const g = GROUPS.find((x) => x.zones.includes(current.zone as Zone));
     if (g) setGroup(g.id);
     setSelected(null);
-    toast.show("Choisissez une autre pièce ci-dessous : elle remplacera celle-ci.");
+    toast.show(tr("Choisissez une autre pièce ci-dessous : elle remplacera celle-ci."));
   };
 
   const reset = () => {
     const prev = layers;
     setLayers([]);
     setSelected(null);
-    toast.show("Personnage déshabillé.", { action: { label: "Annuler", onClick: () => setLayers(prev) } });
+    toast.show(tr("Personnage déshabillé."), { action: { label: tr("Annuler"), onClick: () => setLayers(prev) } });
   };
 
   const generate = async () => {
@@ -377,7 +378,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
       today: todayISODate(),
       preferences: dna?.preferences,
     });
-    if (!p) return toast.show("Ajoutez au moins un haut, un bas et des chaussures pour générer une tenue.");
+    if (!p) return toast.show(tr("Ajoutez au moins un haut, un bas et des chaussures pour générer une tenue."));
     const its = Object.values(p.look) as EngineItem[];
     const imgs = await ensureImages(its.map((i) => i.id));
     const next = its.map((it) => place(it, imgs.get(it.id), spec, headBox, hAspect)).filter((x): x is FittingLayer => Boolean(x));
@@ -385,7 +386,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
     setSelected(null);
     setEditingOutfit(null);
     const missing = its.length - next.length;
-    toast.show(missing ? `Tenue générée (${missing} pièce${missing > 1 ? "s" : ""} sans photo non affichée${missing > 1 ? "s" : ""}).` : "Tenue générée.");
+    toast.show(missing ? tr("Tenue générée ({0} pièce{1} sans photo non affichée{2}).", missing, missing > 1 ? "s" : "", missing > 1 ? "s" : "") : tr("Tenue générée."));
   };
 
   /** Replace toutes les pièces pour un nouveau corps, une nouvelle pose ou une autre tête. */
@@ -452,11 +453,11 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
     await updateCharacter(char.id, { head: headBox });
     setEditingOutfit({ id, name: saveName });
     setSaveOpen(false);
-    toast.show(editingOutfit ? "Tenue mise à jour." : "Tenue enregistrée dans « Tenues ».");
+    toast.show(editingOutfit ? tr("Tenue mise à jour.") : tr("Tenue enregistrée dans « Tenues »."));
   };
 
   const exportImage = async () => {
-    if (isPhoto && !photoLayers) return toast.show("Le mannequin se prépare, réessayez dans un instant.");
+    if (isPhoto && !photoLayers) return toast.show(tr("Le mannequin se prépare, réessayez dans un instant."));
     const scale = 2;
     // On recadre l'image autour du personnage (la tête peut être petite ou énorme).
     const top = Math.max(0, Math.min(headBox.y - headBox.w / hAspect / 2, ...layers.map((l) => l.y - l.w / (images.get(l.itemId)?.aspect ?? 1) / 2)) - 30);
@@ -495,9 +496,9 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
     }
     ctx.fillStyle = "rgba(122,93,75,.7)";
     ctx.font = "11px sans-serif";
-    ctx.fillText("Fashion Studio · Cabine", 10, STAGE.h - 10);
+    ctx.fillText(tr("Fashion Studio · Cabine"), 10, STAGE.h - 10);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
-    if (blob) await shareOrDownload(blob, `look-${todayISODate()}.png`, "Mon look");
+    if (blob) await shareOrDownload(blob, `look-${todayISODate()}.png`, tr("Mon look"));
   };
 
   // ------------------------------------------------------------------ gestes (glisser, pincer, tourner)
@@ -581,17 +582,17 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
   if (engine && engine.items.length === 0) {
     return (
       <PageTransition>
-        <PageHeader eyebrow="Essayage" title="Cabine" />
+        <PageHeader eyebrow={tr("Essayage")} title={tr("Cabine")} />
         <EmptyState
           icon={<Shirt className="size-7" strokeWidth={1.4} />}
-          title="Votre cabine vous attend"
+          title={tr("Votre cabine vous attend")}
           action={
             <ButtonLink href="/dressing/nouveau/" icon={<Plus className="size-4" />}>
-              Ajouter un vêtement
+              {tr("Ajouter un vêtement")}
             </ButtonLink>
           }
         >
-          Ajoutez des vêtements avec leur photo (idéalement détourée) pour habiller votre personnage.
+          {tr("Ajoutez des vêtements avec leur photo (idéalement détourée) pour habiller votre personnage.")}
         </EmptyState>
       </PageTransition>
     );
@@ -609,11 +610,11 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
   return (
     <PageTransition>
       <PageHeader
-        eyebrow={editingOutfit ? `Modification · ${editingOutfit.name}` : (char?.name ?? "Essayage")}
-        title="Cabine"
+        eyebrow={editingOutfit ? tr("Modification · {0}", editingOutfit.name) : (char?.name ?? tr("Essayage"))}
+        title={tr("Cabine")}
         action={
           <Button size="sm" variant="secondary" icon={<UserRound className="size-4" />} onClick={() => setCharOpen(true)}>
-            Personnage
+            {tr("Personnage")}
           </Button>
         }
       />
@@ -690,11 +691,11 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
             onClick={() => setSelected("face")}
             className={cn("absolute top-2 left-2 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium shadow", selected === "face" ? "bg-ink text-ivory" : "bg-ivory/90 text-mocha")}
           >
-            <ScanFace className="size-4" /> Tête
+            <ScanFace className="size-4" />{" "}{tr("Tête")}
           </button>
           {isPhoto && !photoLayers && (
             <p role="status" className="absolute inset-x-0 bottom-4 text-center text-xs text-muted">
-              {photoFailed ? "Image du mannequin introuvable. Connectez-vous une fois à Internet, puis rouvrez la cabine." : "Préparation du mannequin…"}
+              {photoFailed ? tr("Image du mannequin introuvable. Connectez-vous une fois à Internet, puis rouvrez la cabine.") : tr("Préparation du mannequin…")}
             </p>
           )}
         </div>
@@ -703,80 +704,80 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
         {selected === "face" ? (
           <div className="rounded-2xl border border-line bg-ivory p-3" data-testid="head-controls">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-sm font-medium">Tête de {char?.name}</p>
+              <p className="text-sm font-medium">{tr("Tête de {0}", char?.name)}</p>
               <button type="button" className="text-xs font-medium text-mocha" onClick={() => setSelected(null)}>
-                <Check className="mr-1 inline size-3.5" /> OK
+                <Check className="mr-1 inline size-3.5" />{" "}{tr("OK")}
               </button>
             </div>
-            <div className="mb-2 grid grid-cols-3 gap-1.5" role="group" aria-label="Taille de la tête">
+            <div className="mb-2 grid grid-cols-3 gap-1.5" role="group" aria-label={tr("Taille de la tête")}>
               {sizes.map((s) => (
                 <ChoiceChip key={s.id} selected={sizeId === s.id} onClick={() => setHeadWidth(s.w)}>
-                  {s.label}
+                  {tr(s.label)}
                 </ChoiceChip>
               ))}
             </div>
             <label className="mb-2 flex items-center gap-3 text-xs text-muted">
-              Taille
+              {tr("Taille")}
               <input
                 type="range"
                 min={spec.ownHead ? Math.round(sizes[0].w * 0.8) : 50}
                 max={340}
                 value={Math.round(headBox.w)}
-                aria-label="Taille de la tête"
+                aria-label={tr("Taille de la tête")}
                 onChange={(e) => setHeadWidth(Number(e.target.value))}
                 className="flex-1 accent-[var(--mocha)]"
               />
             </label>
             <div className="grid grid-cols-8 gap-1">
-              <Ctl label="Réduire" onClick={() => scaleBy(1 / 1.08)}><Minus /></Ctl>
-              <Ctl label="Agrandir" onClick={() => scaleBy(1.08)}><Plus /></Ctl>
-              <Ctl label="Pencher à gauche" onClick={() => rotateBy(-4)}><RotateCcw /></Ctl>
-              <Ctl label="Pencher à droite" onClick={() => rotateBy(4)}><RotateCw /></Ctl>
-              <Ctl label="Monter" onClick={() => nudge(0, -3)}><ArrowUp /></Ctl>
-              <Ctl label="Descendre" onClick={() => nudge(0, 3)}><ArrowDown /></Ctl>
-              <Ctl label="Recentrer la tête" onClick={replace}><Undo2 /></Ctl>
-              <Ctl label="Changer la photo" onClick={() => setFaceEditor(true)}><ScanFace /></Ctl>
+              <Ctl label={tr("Réduire")} onClick={() => scaleBy(1 / 1.08)}><Minus /></Ctl>
+              <Ctl label={tr("Agrandir")} onClick={() => scaleBy(1.08)}><Plus /></Ctl>
+              <Ctl label={tr("Pencher à gauche")} onClick={() => rotateBy(-4)}><RotateCcw /></Ctl>
+              <Ctl label={tr("Pencher à droite")} onClick={() => rotateBy(4)}><RotateCw /></Ctl>
+              <Ctl label={tr("Monter")} onClick={() => nudge(0, -3)}><ArrowUp /></Ctl>
+              <Ctl label={tr("Descendre")} onClick={() => nudge(0, 3)}><ArrowDown /></Ctl>
+              <Ctl label={tr("Recentrer la tête")} onClick={replace}><Undo2 /></Ctl>
+              <Ctl label={tr("Changer la photo")} onClick={() => setFaceEditor(true)}><ScanFace /></Ctl>
             </div>
-            <p className="mt-1 text-[11px] text-muted">Glissez la tête pour la déplacer · pincez pour l&apos;agrandir et la pencher. Chapeau et lunettes suivent.</p>
+            <p className="mt-1 text-[11px] text-muted">{tr("Glissez la tête pour la déplacer · pincez pour l'agrandir et la pencher. Chapeau et lunettes suivent.")}</p>
           </div>
         ) : target ? (
           <div className="rounded-2xl border border-line bg-ivory p-3" data-testid="layer-controls">
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="truncate text-sm font-medium">
                 {selItem?.name}
-                <span className="ml-1.5 text-xs font-normal text-muted">{current ? ZONE_LABELS[current.zone as Zone] : ""}</span>
+                <span className="ml-1.5 text-xs font-normal text-muted">{current ? tr(ZONE_LABELS[current.zone as Zone]) : ""}</span>
               </p>
               <button type="button" className="text-xs font-medium text-mocha" onClick={() => setSelected(null)}>
-                <Check className="mr-1 inline size-3.5" /> OK
+                <Check className="mr-1 inline size-3.5" />{" "}{tr("OK")}
               </button>
             </div>
             <div className="grid grid-cols-8 gap-1">
-              <Ctl label="Réduire" onClick={() => scaleBy(1 / 1.06)}><Minus /></Ctl>
-              <Ctl label="Agrandir" onClick={() => scaleBy(1.06)}><Plus /></Ctl>
-              <Ctl label="Tourner à gauche" onClick={() => rotateBy(-3)}><RotateCcw /></Ctl>
-              <Ctl label="Tourner à droite" onClick={() => rotateBy(3)}><RotateCw /></Ctl>
-              <Ctl label="Mettre devant" onClick={toFront}><BringToFront /></Ctl>
-              <Ctl label="Mettre derrière" onClick={toBack}><SendToBack /></Ctl>
-              <Ctl label="Replacer automatiquement" onClick={replace}><Undo2 /></Ctl>
-              <Ctl label="Retirer du personnage" onClick={removeSelected}><Trash2 /></Ctl>
-              <Ctl label="Vers la gauche" onClick={() => nudge(-2, 0)}><ArrowLeft /></Ctl>
-              <Ctl label="Vers le haut" onClick={() => nudge(0, -2)}><ArrowUp /></Ctl>
-              <Ctl label="Vers le bas" onClick={() => nudge(0, 2)}><ArrowDown /></Ctl>
-              <Ctl label="Vers la droite" onClick={() => nudge(2, 0)}><ArrowRight /></Ctl>
-              <Ctl label="Remplacer par une autre pièce" onClick={swapPiece} wide><Replace /></Ctl>
-              <Ctl label="Conseils photo" onClick={() => current && setGuideZone(current.zone as Zone)} wide><Info /></Ctl>
+              <Ctl label={tr("Réduire")} onClick={() => scaleBy(1 / 1.06)}><Minus /></Ctl>
+              <Ctl label={tr("Agrandir")} onClick={() => scaleBy(1.06)}><Plus /></Ctl>
+              <Ctl label={tr("Tourner à gauche")} onClick={() => rotateBy(-3)}><RotateCcw /></Ctl>
+              <Ctl label={tr("Tourner à droite")} onClick={() => rotateBy(3)}><RotateCw /></Ctl>
+              <Ctl label={tr("Mettre devant")} onClick={toFront}><BringToFront /></Ctl>
+              <Ctl label={tr("Mettre derrière")} onClick={toBack}><SendToBack /></Ctl>
+              <Ctl label={tr("Replacer automatiquement")} onClick={replace}><Undo2 /></Ctl>
+              <Ctl label={tr("Retirer du personnage")} onClick={removeSelected}><Trash2 /></Ctl>
+              <Ctl label={tr("Vers la gauche")} onClick={() => nudge(-2, 0)}><ArrowLeft /></Ctl>
+              <Ctl label={tr("Vers le haut")} onClick={() => nudge(0, -2)}><ArrowUp /></Ctl>
+              <Ctl label={tr("Vers le bas")} onClick={() => nudge(0, 2)}><ArrowDown /></Ctl>
+              <Ctl label={tr("Vers la droite")} onClick={() => nudge(2, 0)}><ArrowRight /></Ctl>
+              <Ctl label={tr("Remplacer par une autre pièce")} onClick={swapPiece} wide><Replace /></Ctl>
+              <Ctl label={tr("Conseils photo")} onClick={() => current && setGuideZone(current.zone as Zone)} wide><Info /></Ctl>
             </div>
             {selImg && !selImg.cutout && current && (
               <ButtonLink size="sm" variant="blush" className="mt-2" href={`/dressing/modifier/?id=${current.itemId}`} icon={<Scissors className="size-4" />}>
-                Détourer cette photo
+                {tr("Détourer cette photo")}
               </ButtonLink>
             )}
-            <p className="mt-1 text-[11px] text-muted">Glissez pour déplacer · pincez à deux doigts pour agrandir et tourner · flèches pour ajuster au millimètre.</p>
+            <p className="mt-1 text-[11px] text-muted">{tr("Glissez pour déplacer · pincez à deux doigts pour agrandir et tourner · flèches pour ajuster au millimètre.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-4 gap-2">
             <Button size="sm" variant="blush" icon={<WandSparkles className="size-4" />} onClick={generate} disabled={!engine}>
-              Générer
+              {tr("Générer")}
             </Button>
             <Button
               size="sm"
@@ -784,26 +785,26 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
               icon={<Save className="size-4" />}
               disabled={!layers.length}
               onClick={() => {
-                setSaveName(editingOutfit?.name ?? `Look de ${char?.name ?? "cabine"} du ${new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`);
+                setSaveName(editingOutfit?.name ?? tr("Look de {0} du {1}", char?.name ?? "cabine", new Date().toLocaleDateString(locale(), { day: "numeric", month: "long" })));
                 setSaveOpen(true);
               }}
             >
-              Enregistrer
+              {tr("Enregistrer")}
             </Button>
             <Button size="sm" variant="secondary" icon={<Download className="size-4" />} onClick={exportImage}>
-              Image
+              {tr("Image")}
             </Button>
             <Button size="sm" variant="ghost" onClick={reset} disabled={!layers.length}>
-              Recommencer
+              {tr("Recommencer")}
             </Button>
           </div>
         )}
 
         {/* Zones du corps + pièces du dressing */}
-        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" role="group" aria-label="Zones du corps">
+        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" role="group" aria-label={tr("Zones du corps")}>
           {GROUPS.map((g) => (
             <ChoiceChip key={g.id} selected={group === g.id} onClick={() => setGroup(g.id)}>
-              {g.label}
+              {tr(g.label)}
               <span className="opacity-60">{countIn(g.zones)}</span>
             </ChoiceChip>
           ))}
@@ -817,32 +818,32 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
                 type="button"
                 onClick={() => toggleItem(it)}
                 aria-pressed={on}
-                aria-label={`${on ? "Retirer" : "Essayer"} ${it.name}`}
+                aria-label={`${on ? tr("Retirer") : tr("Essayer")} ${it.name}`}
                 className={cn("relative w-20 shrink-0 rounded-2xl border p-1 text-left transition-colors", on ? "border-ink bg-blush/40" : "border-line bg-ivory")}
               >
                 <PieceImage thumbId={it.imageThumbId} cutout={Boolean(it.imageCutoutId)} className="aspect-square rounded-xl" padding="p-1" />
                 <p className="mt-1 truncate px-0.5 text-[10.5px]">{it.name}</p>
-                {!it.imageCutoutId && it.imageThumbId && <span className="absolute top-1.5 right-1.5 rounded-full bg-ivory/90 px-1.5 text-[9px] text-mocha">fond</span>}
+                {!it.imageCutoutId && it.imageThumbId && <span className="absolute top-1.5 right-1.5 rounded-full bg-ivory/90 px-1.5 text-[9px] text-mocha">{tr("fond")}</span>}
                 {on && <Check className="absolute top-1.5 left-1.5 size-4 rounded-full bg-ink p-0.5 text-ivory" />}
               </button>
             );
           })}
-          {groupItems.length === 0 && <p className="py-4 text-sm text-muted">Aucune pièce de ce type dans votre dressing.</p>}
+          {groupItems.length === 0 && <p className="py-4 text-sm text-muted">{tr("Aucune pièce de ce type dans votre dressing.")}</p>}
         </div>
         {groupItems.length > 0 && (
           <button type="button" className="mx-auto flex items-center gap-1 text-xs font-medium text-mocha" onClick={() => setGuideZone(groupZones[0])}>
-            <Info className="size-3.5" /> Comment photographier ces pièces pour la cabine ?
+            <Info className="size-3.5" />{" "}{tr("Comment photographier ces pièces pour la cabine ?")}
           </button>
         )}
       </div>
 
       {/* Personnages */}
-      <BottomSheet open={charOpen} onClose={() => setCharOpen(false)} title="Mon personnage">
+      <BottomSheet open={charOpen} onClose={() => setCharOpen(false)} title={tr("Mon personnage")}>
         {fit && char && (
           <div className="-mx-5 max-h-[66dvh] space-y-5 overflow-y-auto px-5 pb-2">
             <div>
-              <p className="eyebrow mb-2">Personnages</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Personnages">
+              <p className="eyebrow mb-2">{tr("Personnages")}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Personnages")}>
                 {fit.characters.map((c) => (
                   <ChoiceChip key={c.id} selected={c.id === char.id} onClick={() => switchChar(c.id)}>
                     {c.name}
@@ -851,44 +852,44 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
                 <ChoiceChip
                   selected={false}
                   onClick={async () => {
-                    await addCharacter(`Personnage ${fit.characters.length + 1}`, char.style);
-                    toast.show("Nouveau personnage : donnez-lui un nom et une tête.");
+                    await addCharacter(tr("Personnage {0}", fit.characters.length + 1), char.style);
+                    toast.show(tr("Nouveau personnage : donnez-lui un nom et une tête."));
                   }}
                 >
-                  <Plus className="size-3.5" /> Nouveau
+                  <Plus className="size-3.5" />{" "}{tr("Nouveau")}
                 </ChoiceChip>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <TextInput aria-label="Nom du personnage" defaultValue={char.name} key={char.id} maxLength={30} onBlur={(e) => e.target.value.trim() && changeChar({ name: e.target.value.trim() })} />
+                <TextInput aria-label={tr("Nom du personnage")} defaultValue={char.name} key={char.id} maxLength={30} onBlur={(e) => e.target.value.trim() && changeChar({ name: e.target.value.trim() })} />
                 {fit.characters.length > 1 && (
                   <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => setConfirm("character")}>
-                    Supprimer
+                    {tr("Supprimer")}
                   </Button>
                 )}
               </div>
             </div>
             <div>
-              <p className="eyebrow mb-2">Corps</p>
-              <Segmented<BodyStyle> label="Corps" value={char.style} onChange={(s) => changeChar({ style: s })} options={STYLES.map((s) => ({ value: s.id, label: s.label }))} />
+              <p className="eyebrow mb-2">{tr("Corps")}</p>
+              <Segmented<BodyStyle> label={tr("Corps")} value={char.style} onChange={(s) => changeChar({ style: s })} options={STYLES.map((s) => ({ value: s.id, label: s.label }))} />
             </div>
             {isPhoto ? (
               <>
                 <div>
-                  <p className="eyebrow mb-2">Silhouette</p>
-                  {(["Femme", "Homme"] as const).map((who) => (
+                  <p className="eyebrow mb-2">{tr("Silhouette")}</p>
+                  {([tr("Femme"), tr("Homme")] as const).map((who) => (
                     <div key={who} className="mb-2 grid grid-cols-4 gap-2" role="group" aria-label={who}>
                       {PHOTO_BODIES.filter((b) => b.who === who).map((b) => (
                         <button
                           key={b.id}
                           type="button"
-                          aria-label={`${who}, ${b.label.toLowerCase()}`}
+                          aria-label={`${who}, ${tr(b.label).toLowerCase()}`}
                           aria-pressed={photo.id === b.id}
                           onClick={() => changeChar({ photoBody: b.id })}
                           className={cn("rounded-2xl border p-1.5 text-center text-[11px] transition-colors", photo.id === b.id ? "border-ink bg-blush/40" : "border-line bg-ivory text-muted")}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- vignette locale, export statique */}
                           <img src={bodyFiles(b.id).mini} alt="" width={108} height={263} className="mx-auto h-28 w-auto" />
-                          {b.label}
+                          {tr(b.label)}
                         </button>
                       ))}
                     </div>
@@ -896,18 +897,18 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
                 </div>
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <p className="eyebrow">Teinte de peau</p>
+                    <p className="eyebrow">{tr("Teinte de peau")}</p>
                     <span className="text-xs text-muted" data-testid="tone-label">
                       {toneLabel(tone)}
                     </span>
                   </div>
-                  <div className="grid grid-cols-7 gap-2" role="group" aria-label="Teinte de peau">
+                  <div className="grid grid-cols-7 gap-2" role="group" aria-label={tr("Teinte de peau")}>
                     {TONES.map((t, i) => (
                       <button
                         key={t.label}
                         type="button"
-                        aria-label={t.label}
-                        title={t.label}
+                        aria-label={tr(t.label)}
+                        title={tr(t.label)}
                         aria-pressed={tone === i}
                         onClick={() => setTone(i)}
                         className={cn("mx-auto aspect-square w-full max-w-10 rounded-full border", tone === i ? "ring-2 ring-ink ring-offset-2 ring-offset-ivory" : "border-black/10")}
@@ -916,14 +917,14 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
                     ))}
                   </div>
                   <label className="mt-3 flex items-center gap-3 text-xs text-muted">
-                    Réglage fin
+                    {tr("Réglage fin")}
                     <input
                       type="range"
                       min={0}
                       max={TONES.length - 1}
                       step={0.05}
                       value={tone ?? 2}
-                      aria-label="Réglage fin de la teinte"
+                      aria-label={tr("Réglage fin de la teinte")}
                       aria-valuetext={toneLabel(tone)}
                       onChange={(e) => setTone(Number(e.target.value))}
                       className={cn("h-2 flex-1 appearance-none rounded-full accent-[var(--mocha)]", tone === undefined && "opacity-60")}
@@ -931,27 +932,27 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
                     />
                   </label>
                   <Button size="sm" variant="ghost" className="mt-2" icon={<Undo2 className="size-4" />} disabled={tone === undefined} onClick={() => setTone(undefined)}>
-                    Couleur d&apos;origine
+                    {tr("Couleur d'origine")}
                   </Button>
                 </div>
               </>
             ) : (
               <>
                 <div>
-                  <p className="eyebrow mb-2">Pose</p>
-                  <Segmented<Pose> label="Pose" value={char.pose} onChange={(p) => changeChar({ pose: p })} options={POSES.map((p) => ({ value: p.id, label: p.label }))} />
-                  <p className="mt-1 text-xs text-muted">{POSES.find((p) => p.id === char.pose)?.hint}</p>
+                  <p className="eyebrow mb-2">{tr("Pose")}</p>
+                  <Segmented<Pose> label={tr("Pose")} value={char.pose} onChange={(p) => changeChar({ pose: p })} options={POSES.map((p) => ({ value: p.id, label: p.label }))} />
+                  <p className="mt-1 text-xs text-muted">{tr(POSES.find((p) => p.id === char.pose)?.hint)}</p>
                 </div>
                 <div>
-                  <p className="eyebrow mb-2">{char.style === "stick" ? "Couleur du corps" : "Teinte de peau"}</p>
-                  <div className="flex flex-wrap gap-3" role="group" aria-label={char.style === "stick" ? "Couleur du corps" : "Teinte de peau"}>
+                  <p className="eyebrow mb-2">{char.style === "stick" ? tr("Couleur du corps") : tr("Teinte de peau")}</p>
+                  <div className="flex flex-wrap gap-3" role="group" aria-label={char.style === "stick" ? tr("Couleur du corps") : tr("Teinte de peau")}>
                     {(char.style === "stick" ? BODY_COLORS : SKINS).map((s, i) => {
                       const on = (char.style === "stick" ? char.body : char.skin) === s;
                       return (
                         <button
                           key={s}
                           type="button"
-                          aria-label={`Couleur ${i + 1}`}
+                          aria-label={tr("Couleur {0}", i + 1)}
                           aria-pressed={on}
                           onClick={() => changeChar(char.style === "stick" ? { body: s } : { skin: s })}
                           className={cn("size-10 rounded-full border", on ? "ring-2 ring-ink ring-offset-2 ring-offset-ivory" : "border-black/10")}
@@ -964,48 +965,47 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
               </>
             )}
             <div className="rounded-2xl border border-line p-3">
-              <p className="eyebrow mb-2">Ma tête</p>
+              <p className="eyebrow mb-2">{tr("Ma tête")}</p>
               <div className="flex items-center gap-3">
                 <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-sand/60">
                   {faceUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element -- image locale (Blob)
-                    <img src={faceUrl} alt="Ma tête" className="size-full object-contain" />
+                    <img src={faceUrl} alt={tr("Ma tête")} className="size-full object-contain" />
                   ) : (
                     <ScanFace className="size-6 text-mocha" />
                   )}
                 </div>
                 <div className="flex flex-1 flex-wrap gap-2">
                   <Button size="sm" onClick={() => setFaceEditor(true)}>
-                    {char.faceImageId ? "Changer" : "Ajouter ma tête"}
+                    {char.faceImageId ? tr("Changer") : tr("Ajouter ma tête")}
                   </Button>
                   {char.faceImageId && (
                     <Button size="sm" variant="ghost" onClick={() => setConfirm("face")}>
-                      Supprimer
+                      {tr("Supprimer")}
                     </Button>
                   )}
                 </div>
               </div>
-              {char.faceImageId && <ToggleRow label={isPhoto ? "Afficher ma photo (sinon la tête du mannequin)" : "Afficher ma photo (sinon tête dessinée)"} checked={char.useFace} onChange={(v) => changeChar({ useFace: v })} />}
+              {char.faceImageId && <ToggleRow label={isPhoto ? tr("Afficher ma photo (sinon la tête du mannequin)") : tr("Afficher ma photo (sinon tête dessinée)")} checked={char.useFace} onChange={(v) => changeChar({ useFace: v })} />}
               <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Votre photo reste sur ce téléphone, elle n&apos;est jamais envoyée sur Internet. Elle fait partie de vos sauvegardes ZIP :
-                ne partagez pas ces fichiers à la légère.
+                {tr("Votre photo reste sur ce téléphone, elle n'est jamais envoyée sur Internet. Elle fait partie de vos sauvegardes ZIP : ne partagez pas ces fichiers à la légère.")}
               </p>
             </div>
           </div>
         )}
       </BottomSheet>
 
-      <BottomSheet open={saveOpen} onClose={() => setSaveOpen(false)} title={editingOutfit ? "Mettre à jour la tenue" : "Enregistrer la tenue"}>
+      <BottomSheet open={saveOpen} onClose={() => setSaveOpen(false)} title={editingOutfit ? tr("Mettre à jour la tenue") : tr("Enregistrer la tenue")}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             save();
           }}
         >
-          <TextInput aria-label="Nom de la tenue" value={saveName} onChange={(e) => setSaveName(e.target.value)} maxLength={60} autoFocus />
-          <p className="mt-2 text-xs text-muted">La tenue garde le personnage, sa tête et la position de chaque pièce : vous la retrouverez telle quelle, ici et dans « Tenues ».</p>
+          <TextInput aria-label={tr("Nom de la tenue")} value={saveName} onChange={(e) => setSaveName(e.target.value)} maxLength={60} autoFocus />
+          <p className="mt-2 text-xs text-muted">{tr("La tenue garde le personnage, sa tête et la position de chaque pièce : vous la retrouverez telle quelle, ici et dans « Tenues ».")}</p>
           <Button type="submit" className="mt-4 w-full">
-            Enregistrer
+            {tr("Enregistrer")}
           </Button>
         </form>
       </BottomSheet>
@@ -1014,25 +1014,25 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
 
       <ConfirmSheet
         open={confirm !== null}
-        title={confirm === "face" ? "Supprimer ma photo ?" : `Supprimer ${char?.name ?? "ce personnage"} ?`}
-        confirmLabel="Supprimer"
+        title={confirm === "face" ? tr("Supprimer ma photo ?") : tr("Supprimer {0} ?", char?.name ?? tr("ce personnage"))}
+        confirmLabel={tr("Supprimer")}
         danger
         onCancel={() => setConfirm(null)}
         onConfirm={async () => {
           if (!char) return;
           if (confirm === "face") {
             await removeFaceImage(char.id);
-            toast.show("Photo supprimée du téléphone.");
+            toast.show(tr("Photo supprimée du téléphone."));
           } else {
             await deleteCharacter(char.id);
-            toast.show("Personnage supprimé.");
+            toast.show(tr("Personnage supprimé."));
           }
           setConfirm(null);
         }}
       >
         {confirm === "face"
-          ? `La photo sera effacée de ce téléphone. Le personnage retrouvera ${isPhoto ? "la tête du mannequin" : "une tête dessinée"}.`
-          : "Le personnage et sa photo seront effacés de ce téléphone. Les tenues enregistrées sont conservées."}
+          ? tr("La photo sera effacée de ce téléphone. Le personnage retrouvera {0}.", isPhoto ? tr("la tête du mannequin") : tr("une tête dessinée"))
+          : tr("Le personnage et sa photo seront effacés de ce téléphone. Les tenues enregistrées sont conservées.")}
       </ConfirmSheet>
 
       {faceEditor && char && (
@@ -1043,7 +1043,7 @@ export function FittingRoomView({ initialOutfitId, initialPieces }: { initialOut
             setFaceEditor(false);
             setCharOpen(false);
             setSelected("face");
-            toast.show("Tête ajoutée : choisissez sa taille, déplacez-la, penchez-la.");
+            toast.show(tr("Tête ajoutée : choisissez sa taille, déplacez-la, penchez-la."));
           }}
         />
       )}

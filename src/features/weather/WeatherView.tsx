@@ -11,12 +11,13 @@ import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { describeCode, fetchForecast, loadWeather, refreshWeatherIfNeeded, saveWeather, searchCity, type WeatherLocation } from "@/lib/weather";
 import { WeatherIcon } from "./WeatherIcon";
 import { useWeather } from "./useWeather";
+import { locale, tr } from "@/lib/i18n";
 
 const ago = (iso: string) => {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (min < 60) return `il y a ${Math.max(1, min)} min`;
+  if (min < 60) return tr("il y a {0} min", Math.max(1, min));
   const h = Math.round(min / 60);
-  return h < 48 ? `il y a ${h} h` : `le ${new Date(iso).toLocaleDateString("fr-FR")}`;
+  return h < 48 ? tr("il y a {0} h", h) : tr("le {0}", new Date(iso).toLocaleDateString(locale()));
 };
 
 /** Réglage de la météo (facultative) et prévisions sur 7 jours. */
@@ -35,9 +36,9 @@ export function WeatherView() {
       await saveWeather({ enabled: true, location: loc, forecast });
       setResults(null);
       setQuery("");
-      toast.show(`Météo activée pour ${loc.name.split(",")[0]}.`);
+      toast.show(tr("Météo activée pour {0}.", loc.name.split(",")[0]));
     } catch {
-      toast.show("Prévisions indisponibles pour le moment.");
+      toast.show(tr("Prévisions indisponibles pour le moment."));
     } finally {
       setBusy(false);
     }
@@ -50,20 +51,20 @@ export function WeatherView() {
       const r = await searchCity(query);
       setResults(r);
     } catch {
-      toast.show("Recherche impossible : vérifiez la connexion.");
+      toast.show(tr("Recherche impossible : vérifiez la connexion."));
     } finally {
       setBusy(false);
     }
   };
 
   const useMyPosition = () => {
-    if (!("geolocation" in navigator)) return toast.show("La localisation n'est pas disponible sur ce navigateur.");
+    if (!("geolocation" in navigator)) return toast.show(tr("La localisation n'est pas disponible sur ce navigateur."));
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => choose({ name: "Ma position", latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      (pos) => choose({ name: tr("Ma position"), latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
       () => {
         setBusy(false);
-        toast.show("Position refusée ou indisponible. Cherchez plutôt votre ville.");
+        toast.show(tr("Position refusée ou indisponible. Cherchez plutôt votre ville."));
       },
       { maximumAge: 30 * 60 * 1000, timeout: 15000 },
     );
@@ -73,12 +74,11 @@ export function WeatherView() {
 
   return (
     <>
-      <SubHeader backHref="/profil/" backLabel="Profil" title="Météo" />
+      <SubHeader backHref="/profil/" backLabel={tr("Profil")} title={tr("Météo")} />
       <main className="page-in mx-auto max-w-lg space-y-6 px-5 pt-5 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
         <Card className="p-4 text-sm leading-relaxed text-muted">
-          Facultative : la météo affine les tenues (veste, pluie, chaleur). Les prévisions viennent d&apos;
-          <b className="text-ink">Open-Meteo</b>, service gratuit, sans compte ni clé. Seule votre ville (ou votre position
-          arrondie) lui est envoyée. Sans connexion, le reste de l&apos;application fonctionne normalement.
+          {tr("Facultative : la météo affine les tenues (veste, pluie, chaleur). Les prévisions viennent d'")}
+          <b className="text-ink">{tr("Open-Meteo")}</b>{tr(", service gratuit, sans compte ni clé. Seule votre ville (ou votre position arrondie) lui est envoyée. Sans connexion, le reste de l'application fonctionne normalement.")}
         </Card>
 
         {enabled && state?.forecast && (
@@ -88,7 +88,7 @@ export function WeatherView() {
                 <p className="eyebrow flex items-center gap-1">
                   <MapPin className="size-3.5" /> {state.location!.name}
                 </p>
-                <p className="text-xs text-muted">Mise à jour {ago(state.forecast.fetchedAt)}</p>
+                <p className="text-xs text-muted">{tr("Mise à jour {0}", ago(state.forecast.fetchedAt))}</p>
               </div>
               <Button
                 size="sm"
@@ -101,13 +101,13 @@ export function WeatherView() {
                   setBusy(false);
                 }}
               >
-                Actualiser
+                {tr("Actualiser")}
               </Button>
             </div>
             <Card className="divide-y divide-line">
               {state.forecast.daily.map((d) => (
                 <div key={d.date} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                  <span className="w-20 capitalize">{new Date(`${d.date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</span>
+                  <span className="w-20 capitalize">{new Date(`${d.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric" })}</span>
                   <WeatherIcon code={d.code} className="size-5 text-mocha" />
                   <span className="flex-1 text-muted">{describeCode(d.code).label}</span>
                   {d.rain >= 30 && <span className="text-xs text-muted">{d.rain} %</span>}
@@ -118,19 +118,19 @@ export function WeatherView() {
               ))}
             </Card>
             <ButtonLink href="/generateur/" className="mt-4 w-full">
-              Une tenue pour aujourd&apos;hui
+              {tr("Une tenue pour aujourd'hui")}
             </ButtonLink>
           </section>
         )}
 
         {!online && (
           <p className="flex items-center gap-2 text-sm text-muted" role="status">
-            <CloudOff className="size-4" /> Hors connexion : actualisation et recherche indisponibles.
+            <CloudOff className="size-4" />{" "}{tr("Hors connexion : actualisation et recherche indisponibles.")}
           </p>
         )}
 
         <section className="space-y-3">
-          <p className="eyebrow">{enabled ? "Changer de lieu" : "Activer la météo"}</p>
+          <p className="eyebrow">{enabled ? tr("Changer de lieu") : tr("Activer la météo")}</p>
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -141,15 +141,15 @@ export function WeatherView() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Votre ville"
-              aria-label="Ville"
+              placeholder={tr("Votre ville")}
+              aria-label={tr("Ville")}
               className="h-11 min-w-0 flex-1 rounded-full border border-linen bg-ivory px-4 text-sm outline-none focus:border-mocha"
             />
-            <Button type="submit" disabled={!online || busy || !query.trim()} aria-label="Chercher la ville" icon={<Search className="size-4" />} />
+            <Button type="submit" disabled={!online || busy || !query.trim()} aria-label={tr("Chercher la ville")} icon={<Search className="size-4" />} />
           </form>
           {results && (
             <Card className="divide-y divide-line">
-              {results.length === 0 && <p className="p-4 text-sm text-muted">Aucune ville trouvée.</p>}
+              {results.length === 0 && <p className="p-4 text-sm text-muted">{tr("Aucune ville trouvée.")}</p>}
               {results.map((r) => (
                 <button key={`${r.latitude},${r.longitude}`} type="button" onClick={() => choose(r)} className="block w-full px-4 py-3 text-left text-sm hover:bg-sand/40">
                   {r.name}
@@ -158,15 +158,15 @@ export function WeatherView() {
             </Card>
           )}
           <Button variant="secondary" className="w-full" disabled={!online || busy} icon={<LocateFixed className="size-4" />} onClick={useMyPosition}>
-            Utiliser ma position
+            {tr("Utiliser ma position")}
           </Button>
         </section>
 
         {enabled && (
           <Card className="px-4">
             <ToggleRow
-              label="Utiliser la météo"
-              detail="Désactivez pour revenir à des tenues selon la saison uniquement."
+              label={tr("Utiliser la météo")}
+              detail={tr("Désactivez pour revenir à des tenues selon la saison uniquement.")}
               checked={Boolean(state?.enabled)}
               onChange={async (v) => saveWeather({ ...(await loadWeather()), enabled: v })}
             />
@@ -174,7 +174,7 @@ export function WeatherView() {
         )}
         {state && !state.enabled && state.location && (
           <Button variant="secondary" className="w-full" onClick={async () => saveWeather({ ...(await loadWeather()), enabled: true })}>
-            Réactiver la météo ({state.location.name.split(",")[0]})
+            {tr("Réactiver la météo ({0})", state.location.name.split(",")[0])}
           </Button>
         )}
       </main>

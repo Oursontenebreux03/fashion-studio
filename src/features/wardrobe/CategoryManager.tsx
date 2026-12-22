@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useCategories } from "@/hooks/useCategories";
 import { getDB, type Category, type OutfitSlot } from "@/lib/db";
 import { createCategory, deleteCategory, moveCategory, SLOT_LABELS, updateCategory, type CategoryInput } from "./categories";
+import { tr } from "@/lib/i18n";
 
 /** Personnalisation des catégories : renommer, ajouter, ordonner, sous-catégories. */
 export function CategoryManager() {
@@ -27,34 +28,34 @@ export function CategoryManager() {
     <>
       <SubHeader
         backHref="/dressing/"
-        backLabel="Dressing"
-        title="Catégories"
+        backLabel={tr("Dressing")}
+        title={tr("Catégories")}
         action={
-          <Button size="sm" variant="secondary" onClick={() => setEditing("new")} icon={<Plus className="size-4" />} aria-label="Nouvelle catégorie" />
+          <Button size="sm" variant="secondary" onClick={() => setEditing("new")} icon={<Plus className="size-4" />} aria-label={tr("Nouvelle catégorie")} />
         }
       />
       <main className="page-in mx-auto max-w-lg px-5 pt-5 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
         <p className="mb-4 text-sm leading-relaxed text-muted">
-          Touchez une catégorie pour la renommer ou modifier ses types. Les flèches changent l&apos;ordre d&apos;affichage.
+          {tr("Touchez une catégorie pour la renommer ou modifier ses types. Les flèches changent l'ordre d'affichage.")}
         </p>
         <Card className="divide-y divide-line">
           {categories?.map((c, i) => (
             <div key={c.id} className="flex items-center gap-2 py-1 pr-2 pl-4">
               <button type="button" className="min-w-0 flex-1 py-2.5 text-left" onClick={() => setEditing(c)}>
                 <p className="font-medium">
-                  {c.name} <span className="text-xs font-normal text-muted">· {counts?.get(c.id) ?? 0}</span>
+                  {tr(c.name)} <span className="text-xs font-normal text-muted">· {counts?.get(c.id) ?? 0}</span>
                 </p>
                 <p className="truncate text-xs text-muted">
-                  {SLOT_LABELS[c.slot]} — {c.subcategories.join(", ") || "aucun type"}
+                  {tr(SLOT_LABELS[c.slot])} — {c.subcategories.map((s) => tr(s)).join(", ") || tr("aucun type")}
                 </p>
               </button>
               <div className="flex flex-col">
-                <button type="button" aria-label={`Monter ${c.name}`} disabled={i === 0} onClick={() => moveCategory(c.id, -1)} className="grid size-7 place-items-center text-mocha disabled:opacity-20">
+                <button type="button" aria-label={tr("Monter {0}", tr(c.name))} disabled={i === 0} onClick={() => moveCategory(c.id, -1)} className="grid size-7 place-items-center text-mocha disabled:opacity-20">
                   <ChevronUp className="size-4" />
                 </button>
                 <button
                   type="button"
-                  aria-label={`Descendre ${c.name}`}
+                  aria-label={tr("Descendre {0}", tr(c.name))}
                   disabled={i === (categories?.length ?? 0) - 1}
                   onClick={() => moveCategory(c.id, 1)}
                   className="grid size-7 place-items-center text-mocha disabled:opacity-20"
@@ -66,7 +67,7 @@ export function CategoryManager() {
           ))}
         </Card>
         <Button variant="secondary" className="mt-4 w-full" onClick={() => setEditing("new")} icon={<Plus className="size-4" />}>
-          Nouvelle catégorie
+          {tr("Nouvelle catégorie")}
         </Button>
       </main>
 
@@ -97,11 +98,11 @@ function CategorySheet({ category, itemCount, onClose }: { category: Category | 
   };
 
   const save = async () => {
-    if (!name.trim()) return setError("Donnez un nom à la catégorie.");
+    if (!name.trim()) return setError(tr("Donnez un nom à la catégorie."));
     const input: CategoryInput = { name, slot, subcategories: newSub.trim() ? [...subs, newSub] : subs };
     if (category) await updateCategory(category.id, input);
     else await createCategory(input);
-    toast.show(category ? "Catégorie mise à jour." : "Catégorie créée.");
+    toast.show(category ? tr("Catégorie mise à jour.") : tr("Catégorie créée."));
     onClose();
   };
 
@@ -109,34 +110,34 @@ function CategorySheet({ category, itemCount, onClose }: { category: Category | 
     if (!category) return;
     try {
       await deleteCategory(category.id);
-      toast.show("Catégorie supprimée.");
+      toast.show(tr("Catégorie supprimée."));
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Suppression impossible.");
+      setError(e instanceof Error ? e.message : tr("Suppression impossible."));
     }
   };
 
   return (
-    <BottomSheet open onClose={onClose} title={category ? "Modifier la catégorie" : "Nouvelle catégorie"}>
+    <BottomSheet open onClose={onClose} title={category ? tr("Modifier la catégorie") : tr("Nouvelle catégorie")}>
       <div className="-mx-5 max-h-[64dvh] space-y-5 overflow-y-auto px-5 pb-1">
-        <Field label="Nom" htmlFor="cat-name">
+        <Field label={tr("Nom")} htmlFor="cat-name">
           <TextInput id="cat-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
         </Field>
-        <Field label="Rôle dans une tenue" hint="Permet au générateur de savoir comment associer ces pièces.">
+        <Field label={tr("Rôle dans une tenue")} hint={tr("Permet au générateur de savoir comment associer ces pièces.")}>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(SLOT_LABELS) as OutfitSlot[]).map((s) => (
               <ChoiceChip key={s} selected={slot === s} onClick={() => setSlot(s)}>
-                {SLOT_LABELS[s]}
+                {tr(SLOT_LABELS[s])}
               </ChoiceChip>
             ))}
           </div>
         </Field>
-        <Field label="Types (sous-catégories)">
+        <Field label={tr("Types (sous-catégories)")}>
           <div className="flex flex-wrap gap-2">
             {subs.map((s) => (
               <span key={s} className="inline-flex h-9 items-center gap-1 rounded-full border border-linen bg-ivory pr-1.5 pl-3.5 text-[13px]">
-                {s}
-                <button type="button" aria-label={`Retirer ${s}`} onClick={() => setSubs(subs.filter((x) => x !== s))} className="grid size-6 place-items-center rounded-full text-muted hover:bg-sand">
+                {tr(s)}
+                <button type="button" aria-label={tr("Retirer {0}", tr(s))} onClick={() => setSubs(subs.filter((x) => x !== s))} className="grid size-6 place-items-center rounded-full text-muted hover:bg-sand">
                   <X className="size-3.5" />
                 </button>
               </span>
@@ -152,27 +153,27 @@ function CategorySheet({ category, itemCount, onClose }: { category: Category | 
                   addSub();
                 }
               }}
-              placeholder="Ajouter un type…"
-              aria-label="Nouveau type"
+              placeholder={tr("Ajouter un type…")}
+              aria-label={tr("Nouveau type")}
               maxLength={30}
             />
-            <Button variant="secondary" onClick={addSub} aria-label="Ajouter le type" icon={<Plus className="size-4" />} />
+            <Button variant="secondary" onClick={addSub} aria-label={tr("Ajouter le type")} icon={<Plus className="size-4" />} />
           </div>
         </Field>
         {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">{error}</p>}
         {category && (
           <button type="button" onClick={remove} className="text-sm font-medium text-danger disabled:opacity-40" disabled={itemCount > 0}>
-            Supprimer la catégorie
-            {itemCount > 0 && <span className="block text-xs font-normal text-muted">Impossible : elle contient {itemCount} vêtement{itemCount > 1 ? "s" : ""}.</span>}
+            {tr("Supprimer la catégorie")}
+            {itemCount > 0 && <span className="block text-xs font-normal text-muted">{tr("Impossible : elle contient {0} vêtement{1}.", itemCount, itemCount > 1 ? "s" : "")}</span>}
           </button>
         )}
       </div>
       <div className="mt-4 flex gap-3 border-t border-line pt-4">
         <Button variant="ghost" className="flex-1" onClick={onClose}>
-          Annuler
+          {tr("Annuler")}
         </Button>
         <Button className="flex-1" onClick={save}>
-          Enregistrer
+          {tr("Enregistrer")}
         </Button>
       </div>
     </BottomSheet>

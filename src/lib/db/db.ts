@@ -12,6 +12,7 @@ import type {
   WearLogEntry,
   WishlistItem,
 } from "./types";
+import { tr } from "@/lib/i18n";
 
 /**
  * Base de données locale du dressing (IndexedDB via Dexie).
@@ -68,7 +69,7 @@ let instance: FashionStudioDB | null = null;
 /** Accès unique à la base (créée à la demande, côté navigateur uniquement). */
 export function getDB(): FashionStudioDB {
   if (typeof window === "undefined") {
-    throw new Error("La base locale n'est accessible que dans le navigateur.");
+    throw new Error(tr("La base locale n'est accessible que dans le navigateur."));
   }
   instance ??= new FashionStudioDB();
   return instance;

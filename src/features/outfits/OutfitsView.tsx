@@ -15,6 +15,7 @@ import { CollectionsSheet } from "./CollectionsSheet";
 import { LookCollage } from "./LookCollage";
 import { ensureDefaultCollections, toggleOutfitFavorite, wearToday } from "./repository";
 import { useOutfitLibrary } from "./useOutfitLibrary";
+import { locale, tr } from "@/lib/i18n";
 
 type Filter = "all" | "fav" | string;
 
@@ -37,11 +38,11 @@ export function OutfitsView() {
   return (
     <PageTransition>
       <PageHeader
-        eyebrow={lib ? `${lib.outfits.length} tenue${lib.outfits.length > 1 ? "s" : ""}` : " "}
-        title="Tenues"
+        eyebrow={lib ? tr("{0} tenue{1}", lib.outfits.length, lib.outfits.length > 1 ? "s" : "") : " "}
+        title={tr("Tenues")}
         action={
           <ButtonLink href="/generateur/" size="sm" icon={<WandSparkles className="size-4" />}>
-            Créer
+            {tr("Créer")}
           </ButtonLink>
         }
       />
@@ -53,8 +54,8 @@ export function OutfitsView() {
         >
           <History className="size-5 text-mocha" strokeWidth={1.5} />
           <span className="flex-1">
-            <span className="font-medium">Historique</span>
-            <span className="block text-xs text-muted">Les tenues que vous avez portées</span>
+            <span className="font-medium">{tr("Historique")}</span>
+            <span className="block text-xs text-muted">{tr("Les tenues que vous avez portées")}</span>
           </span>
         </Link>
       </div>
@@ -62,33 +63,33 @@ export function OutfitsView() {
       {lib && lib.outfits.length === 0 ? (
         <EmptyState
           icon={<Layers className="size-7" strokeWidth={1.4} />}
-          title="Aucune tenue enregistrée"
+          title={tr("Aucune tenue enregistrée")}
           action={
             <ButtonLink href="/generateur/" icon={<WandSparkles className="size-4" />}>
-              Composer une tenue
+              {tr("Composer une tenue")}
             </ButtonLink>
           }
         >
-          Composez une tenue avec le générateur ou le styliste, puis touchez « Enregistrer » pour la retrouver ici.
+          {tr("Composez une tenue avec le générateur ou le styliste, puis touchez « Enregistrer » pour la retrouver ici.")}
         </EmptyState>
       ) : (
         <div className="px-5">
-          <div className="no-scrollbar -mx-5 mb-4 flex gap-2 overflow-x-auto px-5" aria-label="Collections">
+          <div className="no-scrollbar -mx-5 mb-4 flex gap-2 overflow-x-auto px-5" aria-label={tr("Collections")}>
             <ChoiceChip selected={filter === "all"} onClick={() => setFilter("all")}>
-              Toutes
+              {tr("Toutes")}
             </ChoiceChip>
             <ChoiceChip selected={filter === "fav"} onClick={() => setFilter("fav")}>
-              Favorites
+              {tr("Favorites")}
             </ChoiceChip>
             {lib?.collections.map((c) => (
               <ChoiceChip key={c.id} selected={filter === c.id} onClick={() => setFilter(c.id)}>
-                {c.name}
+                {tr(c.name)}
                 <span className="opacity-60">{countIn(c.id)}</span>
               </ChoiceChip>
             ))}
             <button
               type="button"
-              aria-label="Gérer les collections"
+              aria-label={tr("Gérer les collections")}
               onClick={() => setManage(true)}
               className="grid size-9 shrink-0 place-items-center rounded-full border border-dashed border-linen text-mocha"
             >
@@ -99,19 +100,19 @@ export function OutfitsView() {
           <div className="grid grid-cols-2 gap-x-3 gap-y-5" data-testid="outfit-grid">
             {visible?.map(({ outfit, pieces }) => (
               <div key={outfit.id} data-testid="outfit-card">
-                <Link href={`/tenues/detail/?id=${outfit.id}`} aria-label={`Ouvrir ${outfit.name}`}>
+                <Link href={`/tenues/detail/?id=${outfit.id}`} aria-label={tr("Ouvrir {0}", outfit.name)}>
                   <LookCollage pieces={pieces} />
                 </Link>
                 <div className="mt-2 flex items-start gap-1">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13.5px] font-medium">{outfit.name}</p>
                     <p className="text-[11px] text-muted">
-                      {pieces.length} pièce{pieces.length > 1 ? "s" : ""} · {new Date(outfit.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                      {tr("{0} pièce{1} · {2}", pieces.length, pieces.length > 1 ? "s" : "", new Date(outfit.createdAt).toLocaleDateString(locale(), { day: "numeric", month: "short" }))}
                     </p>
                   </div>
                   <button
                     type="button"
-                    aria-label={outfit.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+                    aria-label={outfit.favorite ? tr("Retirer des favoris") : tr("Ajouter aux favoris")}
                     aria-pressed={outfit.favorite}
                     onClick={async () => {
                       await toggleOutfitFavorite(outfit.id);
@@ -128,18 +129,18 @@ export function OutfitsView() {
                   onClick={async () => {
                     await wearToday(outfit.itemIds, outfit.id);
                     await learnFromItemIds(outfit.itemIds, "wear");
-                    toast.show("Tenue notée pour aujourd'hui.");
+                    toast.show(tr("Tenue notée pour aujourd'hui."));
                   }}
                   className="mt-1 inline-flex h-8 items-center gap-1 rounded-full bg-blush/70 px-3 text-[11.5px] font-medium"
                 >
-                  <CalendarCheck className="size-3.5" /> Je la porte
+                  <CalendarCheck className="size-3.5" />{" "}{tr("Je la porte")}
                 </button>
               </div>
             ))}
           </div>
           {visible?.length === 0 && (
             <p className="py-10 text-center text-sm text-muted">
-              {filter === "fav" ? "Aucune tenue favorite pour l'instant." : "Aucune tenue dans cette collection. Ajoutez-en depuis la fiche d'une tenue."}
+              {filter === "fav" ? tr("Aucune tenue favorite pour l'instant.") : tr("Aucune tenue dans cette collection. Ajoutez-en depuis la fiche d'une tenue.")}
             </p>
           )}
         </div>

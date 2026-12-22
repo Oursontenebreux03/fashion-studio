@@ -7,6 +7,7 @@ import { getSetting, setSetting, type WearLogEntry } from "@/lib/db";
 import { todayISODate, uuid } from "@/lib/utils";
 import type { EngineItem } from "../generator/engine";
 import { colorName, NEUTRALS } from "../generator/rules";
+import { tr } from "@/lib/i18n";
 
 export type ChallengeType = "forgotten" | "three-ways" | "five-looks" | "new-color" | "new-combos";
 
@@ -72,15 +73,15 @@ export function describe(c: ActiveChallenge, byId: Map<string, EngineItem>): str
   const item = c.itemId ? byId.get(c.itemId)?.name : undefined;
   switch (c.type) {
     case "forgotten":
-      return `Portez « ${item ?? "?"} » cette semaine.`;
+      return tr("Portez « {0} » cette semaine.", item ?? "?");
     case "three-ways":
-      return `Portez « ${item ?? "?"} » dans 3 tenues différentes.`;
+      return tr("Portez « {0} » dans 3 tenues différentes.", item ?? "?");
     case "five-looks":
-      return "Portez 5 tenues différentes en 7 jours.";
+      return tr("Portez 5 tenues différentes en 7 jours.");
     case "new-color":
-      return `Portez une pièce ${colorName(c.color ?? "")}.`;
+      return tr("Portez une pièce {0}.", colorName(c.color ?? ""));
     case "new-combos":
-      return "Portez 3 combinaisons que vous n'aviez jamais portées.";
+      return tr("Portez 3 combinaisons que vous n'aviez jamais portées.");
   }
 }
 

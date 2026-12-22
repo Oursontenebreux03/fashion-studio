@@ -8,6 +8,7 @@ import { DropOverlay } from "./DropOverlay";
 import { loadFilters } from "./filters";
 import { addDroppedImage, type QuickItem } from "./quickAdd";
 import { QuickItemSheet } from "./QuickItemSheet";
+import { tr } from "@/lib/i18n";
 
 /**
  * Dépôt direct dans le dressing, depuis n'importe quelle page : le vêtement glissé depuis Photos
@@ -32,7 +33,7 @@ export function GarmentDrop() {
       try {
         added.push(await addDroppedImage(file, categoryId));
       } catch (e) {
-        failure = e instanceof Error ? e.message : "Ce vêtement n'a pas pu être ajouté.";
+        failure = e instanceof Error ? e.message : tr("Ce vêtement n'a pas pu être ajouté.");
       }
     }
     setBusy(false);
@@ -40,14 +41,14 @@ export function GarmentDrop() {
     if (added.length === 1) {
       setItem(added[0]);
       setOpen(true);
-    } else if (added.length > 1) toast.show(`${added.length} vêtements ajoutés à votre dressing.`);
+    } else if (added.length > 1) toast.show(tr("{0} vêtements ajoutés à votre dressing.", added.length));
   };
 
-  const over = useImageDrop({ enabled: !inForm && !busy, onFiles, onEmpty: () => toast.show(EMPTY_DROP_MESSAGE) });
+  const over = useImageDrop({ enabled: !inForm && !busy, onFiles, onEmpty: () => toast.show(tr(EMPTY_DROP_MESSAGE)) });
 
   return (
     <>
-      <DropOverlay message={busy ? "Ajout du vêtement…" : over ? "Relâchez pour l'ajouter à votre dressing" : null} />
+      <DropOverlay message={busy ? tr("Ajout du vêtement…") : over ? tr("Relâchez pour l'ajouter à votre dressing") : null} />
       {item && <QuickItemSheet key={item.id} item={item} open={open} onClose={() => setOpen(false)} />}
     </>
   );

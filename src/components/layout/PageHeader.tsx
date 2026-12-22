@@ -3,6 +3,7 @@
 import { CloudOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { tr } from "@/lib/i18n";
 
 /** En-tête de page : sur-titre, grand titre éditorial, action, indicateur hors ligne. */
 export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title: ReactNode; action?: ReactNode }) {
@@ -14,10 +15,10 @@ export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title
         {!online && (
           <span
             className="inline-flex items-center gap-1.5 rounded-full bg-sand px-2.5 py-1 text-[11px] text-mocha"
-            title="Aucune connexion — toutes les fonctions locales restent disponibles"
+            title={tr("Aucune connexion — toutes les fonctions locales restent disponibles")}
           >
             <CloudOff className="size-3.5" strokeWidth={1.7} />
-            Hors ligne
+            {tr("Hors ligne")}
           </span>
         )}
       </div>

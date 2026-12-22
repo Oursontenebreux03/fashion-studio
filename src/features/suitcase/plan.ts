@@ -7,6 +7,7 @@ import type { OutfitSlot, Season } from "@/lib/db";
 import { generateOutfits, type EngineItem, type Proposal } from "../generator/engine";
 import type { Preferences, WeatherLike } from "../generator/personal";
 import { OCCASIONS, type OccasionProfile } from "../style/occasions";
+import { tr } from "@/lib/i18n";
 
 export const TRIP_TYPES = ["Loisirs", "Ville", "Plage", "Montagne", "Travail", "Week-end", "Cérémonie"];
 export const ACTIVITIES = ["Visites", "Restaurant", "Soirée", "Réunions", "Sport", "Plage", "Randonnée"];
@@ -76,7 +77,7 @@ export function planSuitcase(items: EngineItem[], input: TripInput, preferences?
     if (!p) return;
     signatures.add(p.signature);
     for (const it of Object.values(p.look)) packed.set(it!.id, (packed.get(it!.id) ?? 0) + 1);
-    looks.push({ label: `Jour ${i + 1}${occasion && occasion.id !== "today" ? ` · ${occasion.label}` : ""}`, proposal: p });
+    looks.push({ label: tr("Jour {0}{1}", i + 1, occasion && occasion.id !== "today" ? ` · ${tr(occasion.label)}` : ""), proposal: p });
   });
 
   return { looks, itemIds: [...packed.keys()] };
@@ -95,16 +96,16 @@ export function countCombinations(items: Array<{ slot: OutfitSlot }>): number {
 export function defaultExtras(days: number, tripType?: string, activities: string[] = []): Array<{ label: string; packed: boolean }> {
   const n = Math.min(days + 1, 8);
   const list = [
-    `Sous-vêtements (${n})`,
-    `Chaussettes (${n})`,
-    "Pyjama",
-    "Trousse de toilette",
-    "Chargeur de téléphone",
-    "Papiers d'identité",
-    "Médicaments habituels",
+    tr("Sous-vêtements ({0})", n),
+    tr("Chaussettes ({0})", n),
+    tr("Pyjama"),
+    tr("Trousse de toilette"),
+    tr("Chargeur de téléphone"),
+    tr("Papiers d'identité"),
+    tr("Médicaments habituels"),
   ];
-  if (tripType === "Plage" || activities.includes("Plage")) list.push("Maillot de bain", "Crème solaire", "Lunettes de soleil");
-  if (tripType === "Montagne" || activities.includes("Randonnée")) list.push("Chaussures de marche", "Gourde");
-  if (activities.includes("Sport")) list.push("Tenue de sport");
+  if (tripType === "Plage" || activities.includes("Plage")) list.push(tr("Maillot de bain"), tr("Crème solaire"), tr("Lunettes de soleil"));
+  if (tripType === "Montagne" || activities.includes("Randonnée")) list.push(tr("Chaussures de marche"), tr("Gourde"));
+  if (activities.includes("Sport")) list.push(tr("Tenue de sport"));
   return list.map((label) => ({ label, packed: false }));
 }

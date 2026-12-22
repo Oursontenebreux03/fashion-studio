@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useImageUrl } from "@/hooks/useImageUrl";
 import type { WardrobeItem } from "@/lib/db";
 import { ColorDot } from "./ColorPicker";
+import { tr } from "@/lib/i18n";
 
 /** Vignette d'un vêtement dans la galerie. */
 export function ItemCard({ item }: { item: WardrobeItem }) {
@@ -32,7 +33,7 @@ export function ItemCard({ item }: { item: WardrobeItem }) {
         <p className="truncate text-[13.5px] font-medium">{item.name}</p>
         <p className="flex items-center gap-1.5 truncate text-[11.5px] text-muted">
           <ColorDot id={item.primaryColor} className="size-2.5" />
-          {item.subcategory ?? item.brand ?? " "}
+          {tr(item.subcategory) ?? item.brand ?? " "}
         </p>
       </div>
     </Link>

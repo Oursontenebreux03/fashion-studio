@@ -6,6 +6,7 @@
  *  - conservation de la transparence pour les images détourées.
  */
 import { nearestColorId } from "@/lib/colors";
+import { tr } from "@/lib/i18n";
 
 /** Photos conservées jusqu'à 2048 px : assez de détails pour un détourage précis (manches, bretelles…). */
 export const MAX_ORIGINAL = 2048;
@@ -31,7 +32,7 @@ export async function loadImage(blob: Blob): Promise<HTMLImageElement> {
     await img.decode();
     return img;
   } catch {
-    throw new Error("Cette image n'a pas pu être lue. Essayez une photo JPEG ou PNG.");
+    throw new Error(tr("Cette image n'a pas pu être lue. Essayez une photo JPEG ou PNG."));
   } finally {
     // L'image décodée reste utilisable après la révocation de l'URL.
     URL.revokeObjectURL(url);
@@ -52,7 +53,7 @@ export function createCanvas(width: number, height: number): HTMLCanvasElement {
 
 export function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("Le navigateur ne permet pas de traiter les images.");
+  if (!ctx) throw new Error(tr("Le navigateur ne permet pas de traiter les images."));
   return ctx;
 }
 
@@ -68,14 +69,14 @@ export async function encodeCanvas(canvas: HTMLCanvasElement, transparent: boole
   const webp = await toBlob(canvas, "image/webp", transparent ? 0.9 : 0.84);
   let blob = webp && webp.type === "image/webp" ? webp : null;
   if (!blob) blob = await toBlob(canvas, transparent ? "image/png" : "image/jpeg", 0.86);
-  if (!blob) throw new Error("Impossible d'enregistrer l'image.");
+  if (!blob) throw new Error(tr("Impossible d'enregistrer l'image."));
   return { blob, mime: blob.type, width: canvas.width, height: canvas.height };
 }
 
 /** PNG obligatoire (transparence réelle, sans perte), quel que soit le navigateur. */
 export async function encodePng(canvas: HTMLCanvasElement): Promise<EncodedImage> {
   const blob = await toBlob(canvas, "image/png");
-  if (!blob) throw new Error("Impossible d'enregistrer l'image.");
+  if (!blob) throw new Error(tr("Impossible d'enregistrer l'image."));
   return { blob, mime: "image/png", width: canvas.width, height: canvas.height };
 }
 

@@ -13,6 +13,7 @@ import { getDB } from "@/lib/db";
 import { greeting, todayISODate } from "@/lib/utils";
 import { TodaySuggestion } from "./TodaySuggestion";
 import { WelcomeSheet } from "./WelcomeSheet";
+import { locale, tr } from "@/lib/i18n";
 
 /** Accueil : bienvenue, aperçu du dressing, accès rapides, tenues planifiées. */
 export function HomeView() {
@@ -41,10 +42,10 @@ export function HomeView() {
   return (
     <PageTransition>
       <PageHeader
-        eyebrow={now?.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) ?? " "}
+        eyebrow={now?.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }) ?? " "}
         title={
           <>
-            {now ? greeting(now) : "Bienvenue"}
+            {now ? greeting(now) : tr("Bienvenue")}
             {name ? (
               <>
                 , <em className="text-mocha">{name}</em>
@@ -53,7 +54,7 @@ export function HomeView() {
           </>
         }
         action={
-          <Link href="/profil/" aria-label="Profil et sauvegardes" className="grid size-11 place-items-center rounded-full border border-line bg-ivory text-ink">
+          <Link href="/profil/" aria-label={tr("Profil et sauvegardes")} className="grid size-11 place-items-center rounded-full border border-line bg-ivory text-ink">
             <CircleUserRound className="size-5" strokeWidth={1.5} />
           </Link>
         }
@@ -71,9 +72,9 @@ export function HomeView() {
           >
             <Archive className="size-5 shrink-0 text-ink" strokeWidth={1.5} />
             <span className="flex-1">
-              <span className="font-medium">{stats.hasBackup ? "Pensez à sauvegarder" : "Protégez votre dressing"}</span>
+              <span className="font-medium">{stats.hasBackup ? tr("Pensez à sauvegarder") : tr("Protégez votre dressing")}</span>
               <span className="block text-xs text-muted">
-                {stats.hasBackup ? "Votre dernière sauvegarde date de plus de deux semaines." : "Aucune sauvegarde pour l'instant : un fichier ZIP suffit."}
+                {stats.hasBackup ? tr("Votre dernière sauvegarde date de plus de deux semaines.") : tr("Aucune sauvegarde pour l'instant : un fichier ZIP suffit.")}
               </span>
             </span>
             <ArrowRight className="size-4 text-mocha" />
@@ -82,54 +83,54 @@ export function HomeView() {
 
         {/* Accès rapides */}
         <section>
-          <SectionTitle eyebrow="Accès rapide" title="Votre studio" />
+          <SectionTitle eyebrow={tr("Accès rapide")} title={tr("Votre studio")} />
           <div className="grid grid-cols-2 gap-3">
-            <QuickLink href="/dressing/" icon={<Shirt strokeWidth={1.4} />} title="Mon dressing" hint="Vêtements & accessoires" />
-            <QuickLink href="/generateur/" icon={<WandSparkles strokeWidth={1.4} />} title="Générateur" hint="Composer une tenue" tone="blush" />
-            <QuickLink href="/styliste/" icon={<MessageCircleHeart strokeWidth={1.4} />} title="Styliste" hint="Une envie, une occasion" tone="blush" />
-            <QuickLink href="/style-dna/" icon={<Dna strokeWidth={1.4} />} title="Style DNA" hint="Vos goûts, vos tendances" />
+            <QuickLink href="/dressing/" icon={<Shirt strokeWidth={1.4} />} title={tr("Mon dressing")} hint={tr("Vêtements & accessoires")} />
+            <QuickLink href="/generateur/" icon={<WandSparkles strokeWidth={1.4} />} title={tr("Générateur")} hint={tr("Composer une tenue")} tone="blush" />
+            <QuickLink href="/styliste/" icon={<MessageCircleHeart strokeWidth={1.4} />} title={tr("Styliste")} hint={tr("Une envie, une occasion")} tone="blush" />
+            <QuickLink href="/style-dna/" icon={<Dna strokeWidth={1.4} />} title={tr("Style DNA")} hint={tr("Vos goûts, vos tendances")} />
           </div>
         </section>
 
         {/* Explorer */}
         <section>
-          <SectionTitle eyebrow="Explorer" title="Plus d'idées" />
+          <SectionTitle eyebrow={tr("Explorer")} title={tr("Plus d'idées")} />
           <div className="grid grid-cols-3 gap-2" data-testid="explore">
-            <MiniLink href="/recherche/" icon={<Search strokeWidth={1.5} />} label="Rechercher" />
-            <MiniLink href="/valise/" icon={<Luggage strokeWidth={1.5} />} label="Valise" />
-            <MiniLink href="/wishlist/" icon={<Gift strokeWidth={1.5} />} label="Wishlist" />
-            <MiniLink href="/inspirations/" icon={<Lightbulb strokeWidth={1.5} />} label="Inspirations" />
-            <MiniLink href="/meteo/" icon={<CloudSun strokeWidth={1.5} />} label="Météo" />
-            <MiniLink href="/statistiques/" icon={<ChartPie strokeWidth={1.5} />} label="Statistiques" />
+            <MiniLink href="/recherche/" icon={<Search strokeWidth={1.5} />} label={tr("Rechercher")} />
+            <MiniLink href="/valise/" icon={<Luggage strokeWidth={1.5} />} label={tr("Valise")} />
+            <MiniLink href="/wishlist/" icon={<Gift strokeWidth={1.5} />} label={tr("Wishlist")} />
+            <MiniLink href="/inspirations/" icon={<Lightbulb strokeWidth={1.5} />} label={tr("Inspirations")} />
+            <MiniLink href="/meteo/" icon={<CloudSun strokeWidth={1.5} />} label={tr("Météo")} />
+            <MiniLink href="/statistiques/" icon={<ChartPie strokeWidth={1.5} />} label={tr("Statistiques")} />
           </div>
         </section>
 
         {/* Aperçu */}
         <section>
           <SectionTitle
-            eyebrow="En un coup d'œil"
-            title="Aperçu"
+            eyebrow={tr("En un coup d'œil")}
+            title={tr("Aperçu")}
             action={
               <Link href="/statistiques/" className="flex items-center gap-1 text-xs font-medium text-mocha">
-                Statistiques <ArrowRight className="size-3.5" />
+                {tr("Statistiques")}{" "}<ArrowRight className="size-3.5" />
               </Link>
             }
           />
           <Card className="grid grid-cols-3 divide-x divide-line">
-            <Stat value={stats?.items} label="Vêtements" />
-            <Stat value={stats?.outfits} label="Tenues" />
-            <Stat value={stats?.categories} label="Catégories" />
+            <Stat value={stats?.items} label={tr("Vêtements")} />
+            <Stat value={stats?.outfits} label={tr("Tenues")} />
+            <Stat value={stats?.categories} label={tr("Catégories")} />
           </Card>
         </section>
 
         {/* Prochaines tenues */}
         <section>
           <SectionTitle
-            eyebrow="Agenda"
-            title="À venir"
+            eyebrow={tr("Agenda")}
+            title={tr("À venir")}
             action={
               <Link href="/calendrier/" className="flex items-center gap-1 text-xs font-medium text-mocha">
-                Calendrier <ArrowRight className="size-3.5" />
+                {tr("Calendrier")}{" "}<ArrowRight className="size-3.5" />
               </Link>
             }
           />
@@ -140,7 +141,7 @@ export function HomeView() {
                   <CalendarDays className="size-5 text-taupe" strokeWidth={1.5} />
                   <div className="text-sm">
                     <p className="font-medium capitalize">
-                      {new Date(e.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
+                      {new Date(e.date + "T12:00:00").toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}
                     </p>
                     {e.event && <p className="text-muted">{e.event}</p>}
                   </div>
@@ -152,7 +153,7 @@ export function HomeView() {
               <div className="grid size-11 shrink-0 place-items-center rounded-full bg-sand/70 text-mocha">
                 <Layers className="size-5" strokeWidth={1.5} />
               </div>
-              <p className="text-sm leading-snug text-muted">Aucune tenue planifiée pour le moment.</p>
+              <p className="text-sm leading-snug text-muted">{tr("Aucune tenue planifiée pour le moment.")}</p>
             </Card>
           )}
         </section>

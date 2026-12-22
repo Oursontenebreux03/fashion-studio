@@ -10,6 +10,7 @@ import { context2d, drawScaled, loadImage, MAX_CUTOUT, type EncodedImage } from 
 import { cn } from "@/lib/utils";
 import { dist, distToSegment, fitView, polygonArea, simplify, toImage, toScreen, zoomAt, type Pt, type View } from "./geometry";
 import { applyContour, rasterizePolygon, type ContourMode } from "./mask";
+import { tr } from "@/lib/i18n";
 
 /**
  * Studio de détourage plein écran.
@@ -360,7 +361,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
         syncUi();
         schedule();
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Image illisible.");
+        if (!cancelled) setError(e instanceof Error ? e.message : tr("Image illisible."));
       }
     })();
     return () => {
@@ -684,7 +685,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
     try {
       onDone(await exportCutout(wk.source, m, wk.w, wk.h));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Enregistrement impossible.");
+      setError(e instanceof Error ? e.message : tr("Enregistrement impossible."));
       setSaving(false);
     }
   };
@@ -692,30 +693,30 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
   // ------------------------------------------------------------------ interface
 
   const hint: Record<Tool, string> = {
-    move: "Glissez pour déplacer l'image. Pincez à deux doigts (ou molette) pour zoomer.",
-    lasso: "Dessinez le contour du vêtement d'un seul trait : en relâchant, le contour se ferme et l'extérieur s'efface.",
+    move: tr("Glissez pour déplacer l'image. Pincez à deux doigts (ou molette) pour zoomer."),
+    lasso: tr("Dessinez le contour du vêtement d'un seul trait : en relâchant, le contour se ferme et l'extérieur s'efface."),
     points: ui.closed
-      ? "Glissez un point pour le déplacer, touchez un trait pour ajouter un point, touchez un point pour le sélectionner."
-      : "Touchez autour du vêtement pour placer des points, puis touchez le premier point (ou « Fermer ») pour fermer.",
-    erase: "Glissez pour effacer. Zoomez pour les détails : la taille suit l'écran.",
-    restore: "Glissez pour faire réapparaître une zone effacée par erreur.",
-    auto: "Retire automatiquement un fond uni (drap, mur, sol) en partant des bords.",
+      ? tr("Glissez un point pour le déplacer, touchez un trait pour ajouter un point, touchez un point pour le sélectionner.")
+      : tr("Touchez autour du vêtement pour placer des points, puis touchez le premier point (ou « Fermer ») pour fermer."),
+    erase: tr("Glissez pour effacer. Zoomez pour les détails : la taille suit l'écran."),
+    restore: tr("Glissez pour faire réapparaître une zone effacée par erreur."),
+    auto: tr("Retire automatiquement un fond uni (drap, mur, sol) en partant des bords."),
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-cream" role="dialog" aria-modal="true" aria-label="Détourage">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-cream" role="dialog" aria-modal="true" aria-label={tr("Détourage")}>
       <header className="flex items-center justify-between gap-3 px-4 pt-[calc(0.6rem+var(--safe-top))] pb-2">
         <Button variant="ghost" size="sm" onClick={onCancel}>
-          Annuler
+          {tr("Annuler")}
         </Button>
         <div className="text-center">
-          <h2 className="font-display text-2xl leading-none">Détourage</h2>
+          <h2 className="font-display text-2xl leading-none">{tr("Détourage")}</h2>
           <p className="text-[11px] text-muted" data-testid="kept">
-            {ui.kept} % conservé · zoom {ui.zoom} %
+            {tr("{0} % conservé · zoom {1} %", ui.kept, ui.zoom)}
           </p>
         </div>
         <Button size="sm" onClick={save} disabled={!ready || saving || !started}>
-          {saving ? "…" : "Valider"}
+          {saving ? "…" : tr("Valider")}
         </Button>
       </header>
 
@@ -754,12 +755,12 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
         />
 
         {/* Fond d'aperçu + affichage du fond supprimé */}
-        <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-ivory/90 p-1 shadow" role="group" aria-label="Fond d'aperçu">
+        <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-ivory/90 p-1 shadow" role="group" aria-label={tr("Fond d'aperçu")}>
           {(["checker", "white", "black", "gray", "beige"] as Bg[]).map((b) => (
             <button
               key={b}
               type="button"
-              aria-label={{ checker: "Transparent", white: "Blanc", black: "Noir", gray: "Gris", beige: "Beige" }[b]}
+              aria-label={{ checker: tr("Transparent"), white: tr("Blanc"), black: tr("Noir"), gray: tr("Gris"), beige: tr("Beige") }[b]}
               aria-pressed={bg === b}
               onClick={() => {
                 setBg(b);
@@ -772,7 +773,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
           ))}
           <button
             type="button"
-            aria-label={ghost ? "Masquer le fond supprimé" : "Montrer le fond supprimé"}
+            aria-label={ghost ? tr("Masquer le fond supprimé") : tr("Montrer le fond supprimé")}
             aria-pressed={ghost}
             onClick={() => setGhost((g) => !g)}
             className="grid size-7 place-items-center rounded-full text-mocha"
@@ -783,33 +784,33 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
 
         {/* Annuler / rétablir */}
         <div className="absolute top-2 right-2 flex gap-1 rounded-full bg-ivory/90 p-1 shadow">
-          <RoundBtn label="Annuler l'action" onClick={undo} disabled={!ui.canUndo}>
+          <RoundBtn label={tr("Annuler l'action")} onClick={undo} disabled={!ui.canUndo}>
             <Undo2 />
           </RoundBtn>
-          <RoundBtn label="Rétablir l'action" onClick={redo} disabled={!ui.canRedo}>
+          <RoundBtn label={tr("Rétablir l'action")} onClick={redo} disabled={!ui.canRedo}>
             <Redo2 />
           </RoundBtn>
         </div>
 
         {/* Zoom */}
         <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-ivory/90 p-1 shadow">
-          <RoundBtn label="Dézoomer" onClick={() => zoomBy(1 / 1.5)}>
+          <RoundBtn label={tr("Dézoomer")} onClick={() => zoomBy(1 / 1.5)}>
             <Minus />
           </RoundBtn>
-          <button type="button" onClick={fit} className="min-w-12 text-xs font-medium tabular-nums" aria-label="Ajuster à l'écran">
+          <button type="button" onClick={fit} className="min-w-12 text-xs font-medium tabular-nums" aria-label={tr("Ajuster à l'écran")}>
             {ui.zoom} %
           </button>
-          <RoundBtn label="Zoomer" onClick={() => zoomBy(1.5)}>
+          <RoundBtn label={tr("Zoomer")} onClick={() => zoomBy(1.5)}>
             <Plus />
           </RoundBtn>
         </div>
 
-        {!ready && !error && <p className="absolute inset-0 grid place-items-center text-sm text-muted">Préparation de la photo…</p>}
+        {!ready && !error && <p className="absolute inset-0 grid place-items-center text-sm text-muted">{tr("Préparation de la photo…")}</p>}
 
         {/* Choix de départ */}
         {ready && !started && (
           <div className="absolute inset-x-4 bottom-4 space-y-2 rounded-3xl bg-ivory p-4 shadow-2xl">
-            <p className="font-display text-xl">Comment détourer ?</p>
+            <p className="font-display text-xl">{tr("Comment détourer ?")}</p>
             <Button
               className="w-full"
               icon={<Wand className="size-4" />}
@@ -819,7 +820,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
                 runAuto();
               }}
             >
-              Fond uni automatique, puis retouches
+              {tr("Fond uni automatique, puis retouches")}
             </Button>
             <Button
               variant="secondary"
@@ -830,9 +831,9 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
                 setTool("lasso");
               }}
             >
-              Manuel : tracer le contour
+              {tr("Manuel : tracer le contour")}
             </Button>
-            <p className="text-center text-[11px] text-muted">La photo d&apos;origine est conservée : vous pourrez tout rétablir.</p>
+            <p className="text-center text-[11px] text-muted">{tr("La photo d'origine est conservée : vous pourrez tout rétablir.")}</p>
           </div>
         )}
       </div>
@@ -840,7 +841,7 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
       {/* Réglages de l'outil : hauteur FIXE, pour que la photo ne bouge jamais pendant le tracé. */}
       <div className="h-[184px] shrink-0 space-y-3 overflow-y-auto border-t border-line bg-ivory px-4 pt-3 pb-2" data-testid="tool-panel">
         {error && <p className="rounded-xl bg-danger/10 px-3 py-2 text-xs text-danger">{error}</p>}
-        {started && ui.kept < 3 && <p className="text-center text-xs text-danger">Presque tout est effacé : annulez ou utilisez le pinceau.</p>}
+        {started && ui.kept < 3 && <p className="text-center text-xs text-danger">{tr("Presque tout est effacé : annulez ou utilisez le pinceau.")}</p>}
         <p className="min-h-8 text-xs leading-snug text-muted" data-testid="tool-hint">
           {hint[tool]}
         </p>
@@ -850,29 +851,29 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
             <div className="flex items-center gap-2">
               <div className="flex-1">
                 <Segmented<ContourMode>
-                  label="Effet du contour"
+                  label={tr("Effet du contour")}
                   value={mode}
                   onChange={setMode}
                   options={[
-                    { value: "keep", label: "Garder l'intérieur" },
-                    { value: "remove", label: "Retirer l'intérieur" },
+                    { value: "keep", label: tr("Garder l'intérieur") },
+                    { value: "remove", label: tr("Retirer l'intérieur") },
                   ]}
                 />
               </div>
             </div>
             <label className="flex items-center gap-3 text-xs text-muted">
-              Bords adoucis
-              <input type="range" min={0} max={4} step={1} value={feather} aria-label="Adoucissement des bords" onChange={(e) => setFeather(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
+              {tr("Bords adoucis")}
+              <input type="range" min={0} max={4} step={1} value={feather} aria-label={tr("Adoucissement des bords")} onChange={(e) => setFeather(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
             </label>
             <div className="flex flex-wrap gap-2">
               {tool === "points" && !ui.closed && ui.points >= 3 && (
                 <Button size="sm" onClick={() => closeContour(contour.current.points.slice())}>
-                  Fermer le contour
+                  {tr("Fermer le contour")}
                 </Button>
               )}
               {ui.hasSelection && (
                 <Button size="sm" variant="secondary" icon={<Trash2 className="size-4" />} onClick={deleteSelectedPoint}>
-                  Supprimer le point
+                  {tr("Supprimer le point")}
                 </Button>
               )}
               {ui.closed && (
@@ -885,12 +886,12 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
                     schedule();
                   }}
                 >
-                  Nouveau contour
+                  {tr("Nouveau contour")}
                 </Button>
               )}
               {ui.points > 0 && (
                 <Button size="sm" variant="ghost" onClick={deleteContour}>
-                  Effacer le contour
+                  {tr("Effacer le contour")}
                 </Button>
               )}
             </div>
@@ -899,35 +900,35 @@ export function CutoutStudio({ source, onCancel, onDone }: { source: Blob; onCan
 
         {(tool === "erase" || tool === "restore") && (
           <label className="flex items-center gap-3 text-xs text-muted">
-            Taille
-            <input type="range" min={6} max={90} value={brush} aria-label="Taille de l'outil" onChange={(e) => setBrush(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
+            {tr("Taille")}
+            <input type="range" min={6} max={90} value={brush} aria-label={tr("Taille de l'outil")} onChange={(e) => setBrush(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
           </label>
         )}
 
         {tool === "auto" && (
           <div className="flex items-center gap-3">
             <label className="flex flex-1 items-center gap-3 text-xs text-muted">
-              Tolérance
-              <input type="range" min={5} max={60} value={tolerance} aria-label="Tolérance du fond" onChange={(e) => setTolerance(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
+              {tr("Tolérance")}
+              <input type="range" min={5} max={60} value={tolerance} aria-label={tr("Tolérance du fond")} onChange={(e) => setTolerance(Number(e.target.value))} className="flex-1 accent-[var(--mocha)]" />
             </label>
             <Button size="sm" onClick={() => runAuto()}>
-              Appliquer
+              {tr("Appliquer")}
             </Button>
           </div>
         )}
       </div>
 
       {/* Outils */}
-      <nav className="flex justify-between border-t border-line bg-ivory px-2 pb-[calc(0.4rem+var(--safe-bottom))]" aria-label="Outils de détourage">
-        <ToolBtn label="Déplacer" active={tool === "move"} onClick={() => setTool("move")} icon={<Hand />} />
-        <ToolBtn label="Contour" active={tool === "lasso"} onClick={() => setTool("lasso")} icon={<Lasso />} />
-        <ToolBtn label="Points" active={tool === "points"} onClick={() => setTool("points")} icon={<Waypoints />} />
-        <ToolBtn label="Gomme" active={tool === "erase"} onClick={() => setTool("erase")} icon={<Eraser />} />
-        <ToolBtn label="Pinceau" active={tool === "restore"} onClick={() => setTool("restore")} icon={<Brush />} />
-        {!preCut && <ToolBtn label="Fond uni" active={tool === "auto"} onClick={() => setTool("auto")} icon={<Wand />} />}
+      <nav className="flex justify-between border-t border-line bg-ivory px-2 pb-[calc(0.4rem+var(--safe-bottom))]" aria-label={tr("Outils de détourage")}>
+        <ToolBtn label={tr("Déplacer")} active={tool === "move"} onClick={() => setTool("move")} icon={<Hand />} />
+        <ToolBtn label={tr("Contour")} active={tool === "lasso"} onClick={() => setTool("lasso")} icon={<Lasso />} />
+        <ToolBtn label={tr("Points")} active={tool === "points"} onClick={() => setTool("points")} icon={<Waypoints />} />
+        <ToolBtn label={tr("Gomme")} active={tool === "erase"} onClick={() => setTool("erase")} icon={<Eraser />} />
+        <ToolBtn label={tr("Pinceau")} active={tool === "restore"} onClick={() => setTool("restore")} icon={<Brush />} />
+        {!preCut && <ToolBtn label={tr("Fond uni")} active={tool === "auto"} onClick={() => setTool("auto")} icon={<Wand />} />}
         <button type="button" onClick={resetAll} disabled={!ready} className="flex w-12 flex-col items-center gap-0.5 py-2 text-[10px] text-muted">
           <span className="text-base leading-5">↺</span>
-          Tout rétablir
+          {tr("Tout rétablir")}
         </button>
       </nav>
     </div>

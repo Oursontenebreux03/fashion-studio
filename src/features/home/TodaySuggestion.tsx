@@ -13,6 +13,7 @@ import { useEngineItems } from "../generator/useEngineItems";
 import { LookCollage } from "../outfits/LookCollage";
 import { useWeather } from "../weather/useWeather";
 import { WeatherIcon } from "../weather/WeatherIcon";
+import { joinList, tr } from "@/lib/i18n";
 
 /**
  * Tenue du jour : calculée à partir d'une graine liée à la date, elle reste
@@ -52,7 +53,7 @@ export function TodaySuggestion() {
       <div className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-blush/50" />
       <div className="relative">
         <p className="eyebrow mb-2 flex items-center gap-1.5">
-          <Sparkles className="size-3.5" strokeWidth={1.6} /> Tenue du jour
+          <Sparkles className="size-3.5" strokeWidth={1.6} />{" "}{tr("Tenue du jour")}
           {weather.todayDay && (
             <Link href="/meteo/" className="ml-auto flex items-center gap-1 normal-case tracking-normal text-mocha" data-testid="today-weather">
               <WeatherIcon code={weather.todayDay.code} className="size-4" />
@@ -70,7 +71,7 @@ export function TodaySuggestion() {
               <ul className="space-y-0.5 text-[12.5px]">
                 {SLOT_ORDER.filter((s) => proposal.look[s]).map((s) => (
                   <li key={s} className="truncate">
-                    <span className="text-muted">{SLOT_NAMES[s]} · </span>
+                    <span className="text-muted">{tr(SLOT_NAMES[s])} · </span>
                     {proposal.look[s]!.name}
                   </li>
                 ))}
@@ -82,18 +83,18 @@ export function TodaySuggestion() {
                 variant="secondary"
                 className="mt-auto self-start"
               >
-                Ajuster <ArrowRight className="size-3.5" />
+                {tr("Ajuster")}{" "}<ArrowRight className="size-3.5" />
               </ButtonLink>
             </div>
           </div>
         ) : proposal === null ? (
           <>
-            <h2 className="font-display text-[1.75rem] leading-tight">Votre dressing vous attend</h2>
+            <h2 className="font-display text-[1.75rem] leading-tight">{tr("Votre dressing vous attend")}</h2>
             <p className="mt-2 max-w-[18rem] text-sm leading-relaxed text-muted">
-              Ajoutez {missing.join(", ").replace(/, ([^,]*)$/, " et $1")} pour recevoir une tenue chaque jour.
+              {tr("Ajoutez {0} pour recevoir une tenue chaque jour.", joinList(missing))}
             </p>
             <ButtonLink href="/dressing/nouveau/" size="sm" className="mt-4" icon={<Plus className="size-4" />}>
-              Ajouter un vêtement
+              {tr("Ajouter un vêtement")}
             </ButtonLink>
           </>
         ) : (

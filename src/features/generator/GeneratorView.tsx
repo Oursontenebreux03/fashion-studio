@@ -44,6 +44,7 @@ import { learn } from "../style/dna";
 import { useStyleDNA } from "../style/useStyleDNA";
 import { useWeather } from "../weather/useWeather";
 import { WeatherIcon } from "../weather/WeatherIcon";
+import { locale, joinList, tr } from "@/lib/i18n";
 
 type Mode = "single" | "ideas" | "around";
 const OPTIONAL_SLOTS: OptionalSlot[] = ["outerwear", "bag", "accessory"];
@@ -154,10 +155,10 @@ export function GeneratorView({
         baseOptions({ locked: lockedFrom(current?.look, useLocks), optional: opts?.optional ?? optional }),
       );
       if (!p) {
-        toast.show("Aucune tenue possible avec ces réglages.");
+        toast.show(tr("Aucune tenue possible avec ces réglages."));
         return;
       }
-      if (current && p.signature === current.signature) toast.show("C'est la seule combinaison possible avec ces verrous.");
+      if (current && p.signature === current.signature) toast.show(tr("C'est la seule combinaison possible avec ces verrous."));
       remember(p);
       setCurrent(p);
     },
@@ -176,7 +177,7 @@ export function GeneratorView({
     if (OPTIONAL_SLOTS.includes(slot as OptionalSlot)) opt[slot as OptionalSlot] = "on";
     const [p] = generateOutfits(baseOptions({ locked: lockedFrom(current.look, others), avoidIds: avoid, optional: opt }));
     if (!p || p.signature === current.signature) {
-      toast.show(`Pas d'autre ${SLOT_NAMES[slot].toLowerCase()} disponible pour cette tenue.`);
+      toast.show(tr("Pas d'autre {0} disponible pour cette tenue.", tr(SLOT_NAMES[slot]).toLowerCase()));
       return;
     }
     remember(p);
@@ -193,9 +194,9 @@ export function GeneratorView({
 
   const excludeItem = async (item: EngineItem, slot: OutfitSlot) => {
     await getDB().items.update(item.id, { excluded: true, updatedAt: new Date().toISOString() });
-    toast.show(`« ${item.name} » ne sera plus proposé.`, {
+    toast.show(tr("« {0} » ne sera plus proposé.", item.name), {
       action: {
-        label: "Annuler",
+        label: tr("Annuler"),
         onClick: () => getDB().items.update(item.id, { excluded: false, updatedAt: new Date().toISOString() }),
       },
     });
@@ -282,7 +283,7 @@ export function GeneratorView({
     setSavedFor({ signature: current.signature, id });
     setSaveOpen(false);
     await learn(Object.values(current.look) as EngineItem[], "save");
-    toast.show("Tenue enregistrée dans « Tenues ».");
+    toast.show(tr("Tenue enregistrée dans « Tenues »."));
   };
 
   const doWear = async () => {
@@ -292,16 +293,16 @@ export function GeneratorView({
       savedFor?.signature === current.signature ? savedFor.id : undefined,
     );
     await learn(Object.values(current.look) as EngineItem[], "wear");
-    toast.show("Belle journée ! Tenue notée dans l'historique.");
+    toast.show(tr("Belle journée ! Tenue notée dans l'historique."));
   };
 
   /** Avis sur la tenue : alimente le Style DNA. « Pas mon style » propose aussitôt autre chose. */
   const react = async (signal: "like" | "dislike") => {
     if (!current) return;
     await learn(Object.values(current.look) as EngineItem[], signal);
-    if (signal === "like") toast.show("Noté : ce genre de tenue vous sera proposé plus souvent.");
+    if (signal === "like") toast.show(tr("Noté : ce genre de tenue vous sera proposé plus souvent."));
     else {
-      toast.show("Noté : ce genre d'association sera moins proposé.");
+      toast.show(tr("Noté : ce genre d'association sera moins proposé."));
       generate();
     }
   };
@@ -309,37 +310,37 @@ export function GeneratorView({
   const updateEdited = async () => {
     if (!current || !editOutfit) return;
     await updateOutfitPieces(editOutfit.id, pieces);
-    toast.show("Tenue mise à jour.");
+    toast.show(tr("Tenue mise à jour."));
     router.push(`/tenues/detail/?id=${editOutfit.id}`);
   };
 
   const planForDate = async () => {
     if (!current || !planDate) return;
     await planEntry({ date: planDate, itemIds: pieces.map((p) => p.id) });
-    toast.show("Tenue planifiée.");
+    toast.show(tr("Tenue planifiée."));
     router.push(`/calendrier/?jour=${planDate}`);
   };
 
   const defaultName = () => {
-    const d = (now ?? new Date()).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-    return style ? `Tenue ${style.toLowerCase()} du ${d}` : `Tenue du ${d}`;
+    const d = (now ?? new Date()).toLocaleDateString(locale(), { day: "numeric", month: "long" });
+    return style ? tr("Tenue {0} du {1}", tr(style).toLowerCase(), d) : tr("Tenue du {0}", d);
   };
 
   // ------------------------------------------------------------------ rendu
   if (data && missing.length) {
     return (
       <PageTransition>
-        <PageHeader eyebrow="Composer" title="Générateur" />
+        <PageHeader eyebrow={tr("Composer")} title={tr("Générateur")} />
         <EmptyState
           icon={<WandSparkles className="size-7" strokeWidth={1.4} />}
-          title="Encore quelques pièces"
+          title={tr("Encore quelques pièces")}
           action={
             <ButtonLink href="/dressing/nouveau/" icon={<Plus className="size-4" />}>
-              Ajouter un vêtement
+              {tr("Ajouter un vêtement")}
             </ButtonLink>
           }
         >
-          Pour composer une tenue complète, ajoutez {missing.join(", ").replace(/, ([^,]*)$/, " et $1")} à votre dressing.
+          {tr("Pour composer une tenue complète, ajoutez {0} à votre dressing.", joinList(missing))}
         </EmptyState>
       </PageTransition>
     );
@@ -350,18 +351,18 @@ export function GeneratorView({
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Composer"
-        title="Générateur"
+        eyebrow={tr("Composer")}
+        title={tr("Générateur")}
         action={
           <ButtonLink href="/styliste/" size="sm" variant="secondary" icon={<MessageCircleHeart className="size-4" />}>
-            Styliste
+            {tr("Styliste")}
           </ButtonLink>
         }
       />
 
       <div className="space-y-5 px-5">
         <Segmented<Mode>
-          label="Mode"
+          label={tr("Mode")}
           value={mode}
           onChange={(m) => {
             setMode(m);
@@ -369,18 +370,18 @@ export function GeneratorView({
             if (m === "around" && !anchor) setPickerOpen(true);
           }}
           options={[
-            { value: "single", label: "Une tenue" },
-            { value: "ideas", label: "3 idées" },
-            { value: "around", label: "Autour de…" },
+            { value: "single", label: tr("Une tenue") },
+            { value: "ideas", label: tr("3 idées") },
+            { value: "around", label: tr("Autour de…") },
           ]}
         />
 
         {/* Réglages */}
         <div className="space-y-2">
-          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" aria-label="Saison">
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" aria-label={tr("Saison")}>
             {SEASONS.map((s) => (
               <ChoiceChip key={s.id} selected={season === s.id} onClick={() => setSeasonChoice(s.id)}>
-                {s.label}
+                {tr(s.label)}
               </ChoiceChip>
             ))}
           </div>
@@ -392,17 +393,17 @@ export function GeneratorView({
               className={`inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${useWeatherToday ? "border-ink bg-ink text-ivory" : "border-linen bg-ivory text-mocha"}`}
             >
               <WeatherIcon code={weather.todayDay.code} className="size-4" />
-              Météo du jour · {weather.todayDay.tmin}° / {weather.todayDay.tmax}°{weather.todayDay.rain >= 50 ? ` · pluie ${weather.todayDay.rain} %` : ""}
+              {tr("Météo du jour · {0}° / {1}°{2}", weather.todayDay.tmin, weather.todayDay.tmax, weather.todayDay.rain >= 50 ? tr(" · pluie {0} %", weather.todayDay.rain) : "")}
             </button>
           )}
           {styles.length > 0 && (
-            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" aria-label="Style">
+            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" aria-label={tr("Style")}>
               <ChoiceChip selected={!style} onClick={() => setStyle(null)}>
-                Tous styles
+                {tr("Tous styles")}
               </ChoiceChip>
               {styles.map((s) => (
                 <ChoiceChip key={s} selected={style === s} onClick={() => setStyle(style === s ? null : s)}>
-                  {s}
+                  {tr(s)}
                 </ChoiceChip>
               ))}
             </div>
@@ -431,23 +432,23 @@ export function GeneratorView({
                     onClick={() => addSlot(s)}
                     className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-linen px-3 text-xs font-medium text-mocha"
                   >
-                    <Plus className="size-3.5" /> {SLOT_NAMES[s]}
+                    <Plus className="size-3.5" /> {tr(SLOT_NAMES[s])}
                   </button>
                 ))}
               </div>
             )}
 
             <Button className="w-full" onClick={() => generate()} icon={<WandSparkles className="size-4" />} disabled={!data}>
-              {locks.size ? `Nouvelle proposition (${locks.size} verrouillée${locks.size > 1 ? "s" : ""})` : "Nouvelle proposition"}
+              {locks.size ? tr("Nouvelle proposition ({0} verrouillée{1})", locks.size, locks.size > 1 ? "s" : "") : tr("Nouvelle proposition")}
             </Button>
             {editOutfit && (
               <Button className="w-full" variant="blush" disabled={!current} icon={<Bookmark className="size-4" />} onClick={updateEdited}>
-                Mettre à jour « {editOutfit.name} »
+                {tr("Mettre à jour « {0} »", editOutfit.name)}
               </Button>
             )}
             {planDate && (
               <Button className="w-full" variant="blush" disabled={!current} icon={<CalendarPlus className="size-4" />} onClick={planForDate}>
-                Planifier pour le {new Date(`${planDate}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
+                {tr("Planifier pour le {0}", new Date(`${planDate}T12:00:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }))}
               </Button>
             )}
             <div className="grid grid-cols-2 gap-3">
@@ -460,10 +461,10 @@ export function GeneratorView({
                   setSaveOpen(true);
                 }}
               >
-                Enregistrer
+                {tr("Enregistrer")}
               </Button>
               <Button variant="blush" disabled={!current} icon={<CalendarCheck className="size-4" />} onClick={doWear}>
-                Je la porte
+                {tr("Je la porte")}
               </Button>
             </div>
             {current && (
@@ -473,17 +474,17 @@ export function GeneratorView({
                 className="w-full"
                 icon={<PersonStanding className="size-4" />}
               >
-                Essayer en cabine
+                {tr("Essayer en cabine")}
               </ButtonLink>
             )}
 
             {current && (
-              <div className="flex items-center justify-center gap-2" aria-label="Votre avis">
+              <div className="flex items-center justify-center gap-2" aria-label={tr("Votre avis")}>
                 <Button variant="ghost" size="sm" icon={<ThumbsUp className="size-4" />} onClick={() => react("like")}>
-                  J&apos;aime
+                  {tr("J'aime")}
                 </Button>
                 <Button variant="ghost" size="sm" icon={<ThumbsDown className="size-4" />} onClick={() => react("dislike")}>
-                  Pas mon style
+                  {tr("Pas mon style")}
                 </Button>
               </div>
             )}
@@ -491,7 +492,7 @@ export function GeneratorView({
             {current && current.reasons.length > 0 && (
               <Card className="p-4">
                 <p className="eyebrow mb-2 flex items-center gap-1.5">
-                  <Sparkles className="size-3.5" /> Pourquoi cette tenue
+                  <Sparkles className="size-3.5" />{" "}{tr("Pourquoi cette tenue")}
                 </p>
                 <ul className="space-y-1.5 text-sm" data-testid="reasons">
                   {current.reasons.map((r) => (
@@ -502,12 +503,11 @@ export function GeneratorView({
                   ))}
                 </ul>
                 <p className="mt-3 text-[11px] leading-relaxed text-muted">
-                  Suggestions calculées sur votre téléphone par des règles de style (couleurs, saison, formalité, variété) — pas
-                  par une IA.
+                  {tr("Suggestions calculées sur votre téléphone par des règles de style (couleurs, saison, formalité, variété) — pas par une IA.")}
                 </p>
               </Card>
             )}
-            <p className="text-center text-xs text-muted">Astuce : verrouillez une pièce pour la garder et relancez le reste.</p>
+            <p className="text-center text-xs text-muted">{tr("Astuce : verrouillez une pièce pour la garder et relancez le reste.")}</p>
           </>
         )}
 
@@ -516,11 +516,11 @@ export function GeneratorView({
           <>
             <div className="space-y-4" data-testid="ideas">
               {ideas.map((p, i) => (
-                <IdeaCard key={p.signature} title={`Idée ${i + 1}`} proposal={p} onChoose={() => choose(p)} />
+                <IdeaCard key={p.signature} title={tr("Idée {0}", i + 1)} proposal={p} onChoose={() => choose(p)} />
               ))}
             </div>
             <Button variant="secondary" className="w-full" onClick={buildIdeas} icon={<WandSparkles className="size-4" />}>
-              Trois nouvelles idées
+              {tr("Trois nouvelles idées")}
             </Button>
           </>
         )}
@@ -533,7 +533,7 @@ export function GeneratorView({
                 <>
                   <PieceImage thumbId={anchor.imageThumbId} cutout={Boolean(anchor.imageCutoutId)} className="size-16 shrink-0 rounded-xl" padding="p-1.5" />
                   <div className="min-w-0 flex-1">
-                    <p className="eyebrow !text-[10px]">Pièce de départ</p>
+                    <p className="eyebrow !text-[10px]">{tr("Pièce de départ")}</p>
                     <p className="truncate font-medium" data-testid="anchor-name">
                       {anchor.name}
                     </p>
@@ -541,25 +541,25 @@ export function GeneratorView({
                 </>
               ) : (
                 <div className="flex flex-1 items-center gap-3 py-2 text-sm text-muted">
-                  <Target className="size-5" /> Choisissez la pièce à mettre en valeur.
+                  <Target className="size-5" />{" "}{tr("Choisissez la pièce à mettre en valeur.")}
                 </div>
               )}
               <Button size="sm" variant="secondary" onClick={() => setPickerOpen(true)}>
-                {anchorId ? "Changer" : "Choisir"}
+                {anchorId ? tr("Changer") : tr("Choisir")}
               </Button>
             </Card>
             {anchor && (
               <>
                 <div className="space-y-4" data-testid="around-ideas">
                   {aroundIdeas.map((p, i) => (
-                    <IdeaCard key={p.signature} title={`Proposition ${i + 1}`} proposal={p} onChoose={() => choose(p, anchor.slot)} />
+                    <IdeaCard key={p.signature} title={tr("Proposition {0}", i + 1)} proposal={p} onChoose={() => choose(p, anchor.slot)} />
                   ))}
                   {aroundIdeas.length === 0 && (
-                    <p className="py-6 text-center text-sm text-muted">Pas assez de pièces compatibles pour l&apos;instant.</p>
+                    <p className="py-6 text-center text-sm text-muted">{tr("Pas assez de pièces compatibles pour l'instant.")}</p>
                   )}
                 </div>
                 <Button variant="secondary" className="w-full" onClick={buildAround} icon={<WandSparkles className="size-4" />}>
-                  Autres propositions
+                  {tr("Autres propositions")}
                 </Button>
               </>
             )}
@@ -578,20 +578,20 @@ export function GeneratorView({
         }}
       />
 
-      <BottomSheet open={saveOpen} onClose={() => setSaveOpen(false)} title="Enregistrer la tenue">
+      <BottomSheet open={saveOpen} onClose={() => setSaveOpen(false)} title={tr("Enregistrer la tenue")}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             doSave();
           }}
         >
-          <TextInput aria-label="Nom de la tenue" value={saveName} onChange={(e) => setSaveName(e.target.value)} maxLength={60} autoFocus />
+          <TextInput aria-label={tr("Nom de la tenue")} value={saveName} onChange={(e) => setSaveName(e.target.value)} maxLength={60} autoFocus />
           <div className="mt-5 flex gap-3">
             <Button variant="ghost" className="flex-1" onClick={() => setSaveOpen(false)}>
-              Annuler
+              {tr("Annuler")}
             </Button>
             <Button type="submit" className="flex-1">
-              Enregistrer
+              {tr("Enregistrer")}
             </Button>
           </div>
         </form>
@@ -610,14 +610,14 @@ function IdeaCard({ title, proposal, onChoose }: { title: string; proposal: Prop
         <ul className="mt-1 space-y-0.5 text-[12.5px]">
           {pieces.map((p) => (
             <li key={p.id} className="truncate">
-              <span className="text-muted">{SLOT_NAMES[p.slot]} · </span>
+              <span className="text-muted">{tr(SLOT_NAMES[p.slot])} · </span>
               {p.name}
             </li>
           ))}
         </ul>
         {proposal.reasons[0] && <p className="mt-1.5 line-clamp-2 text-[11.5px] text-mocha">{proposal.reasons[0]}</p>}
         <Button size="sm" variant="secondary" className="mt-auto self-start" onClick={onChoose} icon={<Shirt className="size-3.5" />}>
-          Choisir
+          {tr("Choisir")}
         </Button>
       </div>
     </Card>

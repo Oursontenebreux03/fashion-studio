@@ -3,9 +3,10 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { tr } from "@/lib/i18n";
 
 /** En-tête des sous-pages : retour, titre court, action à droite. */
-export function SubHeader({ backHref, backLabel = "Retour", title, action }: { backHref: string; backLabel?: string; title?: string; action?: ReactNode }) {
+export function SubHeader({ backHref, backLabel = tr("Retour"), title, action }: { backHref: string; backLabel?: string; title?: string; action?: ReactNode }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line/60 bg-cream/90 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-lg items-center gap-2 px-3 pt-[var(--safe-top)] box-content">

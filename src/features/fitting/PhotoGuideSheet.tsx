@@ -4,47 +4,48 @@ import { Camera, Scissors } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { GENERAL_TIPS, guideFor, type Picto } from "./guide";
 import type { Zone } from "./placement";
+import { tr } from "@/lib/i18n";
 
 /** Guide photo + détourage d'un type d'article, pour un bon rendu en cabine d'essayage. */
 export function PhotoGuideSheet({ open, zone, onClose }: { open: boolean; zone: Zone; onClose: () => void }) {
   const g = guideFor(zone);
   return (
-    <BottomSheet open={open} onClose={onClose} title="Photo pour la cabine">
+    <BottomSheet open={open} onClose={onClose} title={tr("Photo pour la cabine")}>
       <div className="-mx-5 max-h-[68dvh] space-y-4 overflow-y-auto px-5 pb-2" data-testid="photo-guide">
         <div className="flex items-center gap-4">
           <div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-sand/60 text-mocha">
             <PictoSvg picto={g.picto} />
           </div>
           <div>
-            <p className="font-display text-xl leading-tight">{g.title}</p>
-            <p className="mt-1 text-xs text-muted">Seulement si vous voulez faire porter cette pièce à votre personnage.</p>
+            <p className="font-display text-xl leading-tight">{tr(g.title)}</p>
+            <p className="mt-1 text-xs text-muted">{tr("Seulement si vous voulez faire porter cette pièce à votre personnage.")}</p>
           </div>
         </div>
         <section>
           <p className="eyebrow mb-1.5 flex items-center gap-1.5">
-            <Camera className="size-3.5" /> La photo
+            <Camera className="size-3.5" />{" "}{tr("La photo")}
           </p>
           <ul className="space-y-1.5 text-sm leading-relaxed">
             {g.photo.map((t) => (
-              <Li key={t}>{t}</Li>
+              <Li key={t}>{tr(t)}</Li>
             ))}
           </ul>
         </section>
         <section>
           <p className="eyebrow mb-1.5 flex items-center gap-1.5">
-            <Scissors className="size-3.5" /> Le détourage
+            <Scissors className="size-3.5" />{" "}{tr("Le détourage")}
           </p>
           <ul className="space-y-1.5 text-sm leading-relaxed">
             {g.cutout.map((t) => (
-              <Li key={t}>{t}</Li>
+              <Li key={t}>{tr(t)}</Li>
             ))}
           </ul>
         </section>
         <section className="rounded-2xl bg-cream/80 p-3">
-          <p className="eyebrow mb-1.5">Dans tous les cas</p>
+          <p className="eyebrow mb-1.5">{tr("Dans tous les cas")}</p>
           <ul className="space-y-1 text-xs leading-relaxed text-muted">
             {GENERAL_TIPS.map((t) => (
-              <li key={t}>• {t}</li>
+              <li key={t}>• {tr(t)}</li>
             ))}
           </ul>
         </section>

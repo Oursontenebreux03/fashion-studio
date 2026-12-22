@@ -8,6 +8,7 @@
  */
 import { BackupError } from "./errors";
 import { BACKUP_FORMAT_VERSION, type BackupTables } from "./format";
+import { tr } from "@/lib/i18n";
 
 type Step = (tables: BackupTables) => BackupTables;
 
@@ -18,7 +19,7 @@ export function upgradeTables(fromVersion: number, tables: BackupTables): Backup
   let t = tables;
   for (let v = fromVersion; v < BACKUP_FORMAT_VERSION; v++) {
     const step = STEPS[v];
-    if (!step) throw new BackupError(`Format de sauvegarde v${v} non pris en charge.`);
+    if (!step) throw new BackupError(tr("Format de sauvegarde v{0} non pris en charge.", v));
     t = step(t);
   }
   return t;
@@ -32,7 +33,7 @@ export function normalizeTables(t: BackupTables): BackupTables {
   const stamp = <T extends { createdAt?: string; updatedAt?: string }>(r: T) => ({ ...r, createdAt: r.createdAt ?? now, updatedAt: r.updatedAt ?? r.createdAt ?? now });
 
   for (const it of t.items) {
-    if (!str(it.name) || !str(it.categoryId)) throw new BackupError("Un vêtement de la sauvegarde est incomplet (nom ou catégorie manquant).");
+    if (!str(it.name) || !str(it.categoryId)) throw new BackupError(tr("Un vêtement de la sauvegarde est incomplet (nom ou catégorie manquant)."));
   }
 
   return {

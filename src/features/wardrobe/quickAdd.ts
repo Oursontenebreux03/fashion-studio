@@ -2,6 +2,7 @@ import { getDB } from "@/lib/db";
 import { prepareIncoming } from "@/lib/images/incoming";
 import { detectColors } from "@/lib/images/process";
 import { createItem, EMPTY_ITEM, suggestName, type ItemFields } from "./repository";
+import { tr } from "@/lib/i18n";
 
 export interface QuickItem {
   id: string;
@@ -18,7 +19,7 @@ export async function addDroppedImage(file: Blob, preferredCategoryId?: string |
   const db = getDB();
   const preferred = preferredCategoryId ? await db.categories.get(preferredCategoryId) : undefined;
   const category = preferred ?? (await db.categories.orderBy("order").first());
-  if (!category) throw new Error("Créez d'abord une catégorie dans votre dressing.");
+  if (!category) throw new Error(tr("Créez d'abord une catégorie dans votre dressing."));
   const [primaryColor = "multi", ...others] = await detectColors(image.blob, isCutout).catch(() => []);
   const fields: ItemFields = {
     ...EMPTY_ITEM,

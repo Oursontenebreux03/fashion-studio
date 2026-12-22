@@ -10,6 +10,7 @@
  */
 import { colorDistance } from "@/lib/colors";
 import { context2d, createCanvas, encodePng, fitSize, MAX_CUTOUT_EXPORT, type EncodedImage } from "./process";
+import { tr } from "@/lib/i18n";
 
 export type Mask = Uint8ClampedArray;
 
@@ -168,7 +169,7 @@ export async function exportCutout(source: Uint8ClampedArray, mask: Mask, width:
       }
     }
   }
-  if (maxX < 0) throw new Error("Le détourage a tout effacé. Réduisez la tolérance ou utilisez le pinceau.");
+  if (maxX < 0) throw new Error(tr("Le détourage a tout effacé. Réduisez la tolérance ou utilisez le pinceau."));
 
   const pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.04);
   minX = Math.max(0, minX - pad);

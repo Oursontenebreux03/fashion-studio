@@ -11,6 +11,7 @@
     "preview:lan": "serve out -l tcp://0.0.0.0:4173 --no-clipboard",
     "icons": "node scripts/generate-icons.mjs",
     "lint": "eslint",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit",
     "test:offline": "playwright test",
     "test:subpath": "node scripts/build-subpath.mjs && playwright test -c playwright.subpath.config.ts"

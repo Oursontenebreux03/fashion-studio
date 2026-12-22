@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SLOT_NAMES, SLOT_ORDER, type Proposal } from "../generator/engine";
 import { LookCollage } from "./LookCollage";
+import { tr } from "@/lib/i18n";
 
 /** Carte d'une proposition de tenue : mosaïque, pièces, raisons, actions. */
 export function ProposalCard({ title, proposal, actions }: { title: string; proposal: Proposal; actions?: ReactNode }) {
@@ -19,7 +20,7 @@ export function ProposalCard({ title, proposal, actions }: { title: string; prop
           <ul className="mt-1 space-y-0.5 text-[12.5px]">
             {pieces.map((p) => (
               <li key={p.id} className="truncate">
-                <span className="text-muted">{SLOT_NAMES[p.slot]} · </span>
+                <span className="text-muted">{tr(SLOT_NAMES[p.slot])} · </span>
                 {p.name}
               </li>
             ))}
@@ -38,7 +39,7 @@ export function ProposalCard({ title, proposal, actions }: { title: string; prop
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <ButtonLink href={`/generateur/?tenue=${pieces.map((p) => p.id).join(",")}`} size="sm" variant="secondary">
-          Ajuster <ArrowRight className="size-3.5" />
+          {tr("Ajuster")}{" "}<ArrowRight className="size-3.5" />
         </ButtonLink>
         {actions}
       </div>

@@ -7,6 +7,7 @@ import { getDB, type ImageKind, type Season, type StoredImage, type WardrobeItem
 import { getColor } from "@/lib/colors";
 import { makeThumbnail, type EncodedImage } from "@/lib/images/process";
 import { todayISODate, uuid } from "@/lib/utils";
+import { isEnglish, tr } from "@/lib/i18n";
 
 /** Champs saisis dans le formulaire. */
 export interface ItemFields {
@@ -45,9 +46,10 @@ export const EMPTY_ITEM: ItemFields = {
 
 /** Nom proposé tant que l'utilisatrice n'en a pas saisi : « Pull rouge ». */
 export function suggestName(subcategory: string | undefined, primaryColor: string): string {
-  const base = subcategory || "Pièce";
-  const color = getColor(primaryColor)?.name.toLowerCase();
-  return color ? `${base} ${color}` : base;
+  const base = tr(subcategory || "Pièce");
+  const color = tr(getColor(primaryColor)?.name);
+  if (!color) return base;
+  return isEnglish() ? `${color} ${base.toLowerCase()}` : `${base} ${color.toLowerCase()}`;
 }
 
 /**
@@ -173,7 +175,7 @@ export async function createItem(fields: ItemFields, images: ItemImages): Promis
 export async function updateItem(id: string, fields: ItemFields, images: ItemImages): Promise<void> {
   const db = getDB();
   const current = await db.items.get(id);
-  if (!current) throw new Error("Ce vêtement n'existe plus.");
+  if (!current) throw new Error(tr("Ce vêtement n'existe plus."));
   const { toAdd, toDelete, refs } = await buildImageChanges(id, current, images);
   await db.transaction("rw", db.items, db.images, async () => {
     await db.images.bulkAdd(toAdd);
@@ -221,7 +223,7 @@ export async function markWornToday(id: string): Promise<{ already: boolean }> {
   const today = todayISODate();
   return db.transaction("rw", db.items, db.wearLog, async () => {
     const item = await db.items.get(id);
-    if (!item) throw new Error("Ce vêtement n'existe plus.");
+    if (!item) throw new Error(tr("Ce vêtement n'existe plus."));
     const existing = await db.wearLog.where("date").equals(today).filter((e) => !e.outfitId && e.itemIds.includes(id)).first();
     if (existing) return { already: true };
     await db.wearLog.add({ id: uuid(), date: today, itemIds: [id], createdAt: new Date().toISOString() });

@@ -6,6 +6,8 @@
  */
 import { getColor, hexToRgb } from "@/lib/colors";
 import type { Season } from "@/lib/db";
+import { tr } from "@/lib/i18n";
+import { withFrenchWords } from "@/lib/i18n/understand";
 
 export const SEASON_LABELS: Record<Season, string> = {
   printemps: "printemps",
@@ -35,7 +37,7 @@ const COLD_WORDS = ["manteau", "doudoune", "pull", "botte", "bottine", "echarpe"
 /** Saisons d'un vêtement : celles saisies, sinon déduites du type / de la matière, sinon toutes. */
 export function effectiveSeasons(it: { seasons: Season[]; subcategory?: string; material?: string; name: string }): Season[] {
   if (it.seasons.length) return it.seasons;
-  const text = norm([it.subcategory, it.material, it.name].filter(Boolean).join(" "));
+  const text = withFrenchWords(norm([it.subcategory, it.material, it.name].filter(Boolean).join(" ")));
   if (WARM_WORDS.some((w) => text.includes(w))) return ["printemps", "ete"];
   if (COLD_WORDS.some((w) => text.includes(w))) return ["automne", "hiver"];
   return [];
@@ -117,5 +119,5 @@ export function harmonious(a: string, b: string): boolean {
 }
 
 export function colorName(id: string): string {
-  return getColor(id)?.name.toLowerCase() ?? id;
+  return tr(getColor(id)?.name)?.toLowerCase() ?? id;
 }

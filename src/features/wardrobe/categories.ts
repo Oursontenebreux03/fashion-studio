@@ -1,5 +1,6 @@
 import { getDB, type Category, type OutfitSlot } from "@/lib/db";
 import { uuid } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 /** Rôle d'une catégorie dans une tenue (utilisé par le générateur en phase 3). */
 export const SLOT_LABELS: Record<OutfitSlot, string> = {
@@ -66,7 +67,7 @@ export async function deleteCategory(id: string): Promise<void> {
   const db = getDB();
   await db.transaction("rw", db.categories, db.items, async () => {
     const count = await db.items.where("categoryId").equals(id).count();
-    if (count > 0) throw new Error("Cette catégorie contient encore des vêtements.");
+    if (count > 0) throw new Error(tr("Cette catégorie contient encore des vêtements."));
     await db.categories.delete(id);
   });
 }

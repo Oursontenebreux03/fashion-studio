@@ -22,6 +22,7 @@ import { norm, parseRequest, SUGGESTED_REQUESTS, type ParsedRequest } from "./in
 import { OCCASIONS } from "./occasions";
 import { colorLabel, wearingTips } from "./tips";
 import { useStyleDNA } from "./useStyleDNA";
+import { joinList, tr } from "@/lib/i18n";
 
 interface Answer {
   request: string;
@@ -113,30 +114,30 @@ export function StylistView({ initialQuery }: { initialQuery?: string }) {
   const rate = async (p: Proposal, signal: "like" | "dislike") => {
     await learn(Object.values(p.look) as EngineItem[], signal);
     setRated((r) => ({ ...r, [p.signature]: signal }));
-    toast.show(signal === "like" ? "Noté dans votre Style DNA." : "Noté : moins de propositions de ce genre.");
+    toast.show(signal === "like" ? tr("Noté dans votre Style DNA.") : tr("Noté : moins de propositions de ce genre."));
   };
 
   const save = async (p: Proposal, title: string) => {
     const pieces = Object.entries(p.look).map(([slot, it]) => ({ id: it!.id, slot: slot as EngineItem["slot"] }));
     await saveOutfit({ name: title, pieces, source: "stylist" });
     await learn(Object.values(p.look) as EngineItem[], "save");
-    toast.show("Tenue enregistrée dans « Tenues ».");
+    toast.show(tr("Tenue enregistrée dans « Tenues »."));
   };
 
   if (data && missing.length) {
     return (
       <PageTransition>
-        <PageHeader eyebrow="Vos envies" title="Styliste" />
+        <PageHeader eyebrow={tr("Vos envies")} title={tr("Styliste")} />
         <EmptyState
           icon={<MessageCircleHeart className="size-7" strokeWidth={1.4} />}
-          title="Encore quelques pièces"
+          title={tr("Encore quelques pièces")}
           action={
             <ButtonLink href="/dressing/nouveau/" icon={<Plus className="size-4" />}>
-              Ajouter un vêtement
+              {tr("Ajouter un vêtement")}
             </ButtonLink>
           }
         >
-          Le styliste compose ses tenues avec vos vêtements : ajoutez {missing.join(", ").replace(/, ([^,]*)$/, " et $1")}.
+          {tr("Le styliste compose ses tenues avec vos vêtements : ajoutez {0}.", joinList(missing))}
         </EmptyState>
       </PageTransition>
     );
@@ -144,11 +145,11 @@ export function StylistView({ initialQuery }: { initialQuery?: string }) {
 
   const understood = answer ? describe(answer) : [];
   const titleFor = (i: number) =>
-    answer?.parsed.occasionId && OCCASIONS[answer.parsed.occasionId] ? `${OCCASIONS[answer.parsed.occasionId].label} · idée ${i + 1}` : `Idée ${i + 1}`;
+    answer?.parsed.occasionId && OCCASIONS[answer.parsed.occasionId] ? tr("{0} · idée {1}", tr(OCCASIONS[answer.parsed.occasionId].label), i + 1) : tr("Idée {0}", i + 1);
 
   return (
     <PageTransition>
-      <PageHeader eyebrow="Vos envies" title="Styliste" />
+      <PageHeader eyebrow={tr("Vos envies")} title={tr("Styliste")} />
       <div className="space-y-6 px-5">
         <form
           onSubmit={(e) => {
@@ -160,44 +161,43 @@ export function StylistView({ initialQuery }: { initialQuery?: string }) {
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ex. : une tenue pour le travail en noir"
-            aria-label="Votre demande"
+            placeholder={tr("Ex. : une tenue pour le travail en noir")}
+            aria-label={tr("Votre demande")}
             maxLength={140}
             className="h-12 min-w-0 flex-1 rounded-full border border-linen bg-ivory px-5 text-[15px] outline-none placeholder:text-taupe focus:border-mocha"
           />
-          <Button type="submit" className="size-12 shrink-0 !px-0" aria-label="Proposer" disabled={!data || !text.trim()}>
+          <Button type="submit" className="size-12 shrink-0 !px-0" aria-label={tr("Proposer")} disabled={!data || !text.trim()}>
             <Send className="size-4" />
           </Button>
         </form>
 
-        <div className="flex flex-wrap gap-2" aria-label="Idées de demandes">
+        <div className="flex flex-wrap gap-2" aria-label={tr("Idées de demandes")}>
           {SUGGESTED_REQUESTS.map((r) => (
             <button
               key={r}
               type="button"
-              onClick={() => ask(r)}
+              onClick={() => ask(tr(r))}
               disabled={!data}
               className="rounded-2xl border border-linen bg-ivory px-3.5 py-2 text-left text-[13px] leading-snug text-mocha transition-colors hover:border-taupe"
             >
-              {r}
+              {tr(r)}
             </button>
           ))}
         </div>
 
         {unknown && (
           <Card className="p-4 text-sm" role="status">
-            <p className="font-medium">Je n&apos;ai pas reconnu cette demande.</p>
+            <p className="font-medium">{tr("Je n'ai pas reconnu cette demande.")}</p>
             <p className="mt-1 leading-relaxed text-muted">
-              Le styliste comprend des mots-clés : travail, rendez-vous, soirée, décontracté, chic et confortable, une saison, une
-              couleur (« en noir »), « avec mon jean », « comment porter ma veste »… Essayez une des idées ci-dessus.
+              {tr("Le styliste comprend des mots-clés : travail, rendez-vous, soirée, décontracté, chic et confortable, une saison, une couleur (« en noir »), « avec mon jean », « comment porter ma veste »… Essayez une des idées ci-dessus.")}
             </p>
           </Card>
         )}
 
         {answer && (
-          <section className="space-y-4" aria-label="Propositions">
+          <section className="space-y-4" aria-label={tr("Propositions")}>
             <div className="flex flex-wrap items-center gap-2" data-testid="understood">
-              <span className="eyebrow">J&apos;ai compris :</span>
+              <span className="eyebrow">{tr("J'ai compris :")}</span>
               {understood.map((u) => (
                 <Chip key={u} tone="blush">
                   {u}
@@ -208,7 +208,7 @@ export function StylistView({ initialQuery }: { initialQuery?: string }) {
             {answer.tips.length > 0 && (
               <Card className="p-4" data-testid="tips">
                 <p className="eyebrow mb-2 flex items-center gap-1.5">
-                  <Lightbulb className="size-3.5" /> Comment porter « {answer.item?.name} »
+                  <Lightbulb className="size-3.5" />{" "}{tr("Comment porter « {0} »", answer.item?.name)}
                 </p>
                 <ul className="space-y-2 text-sm leading-relaxed">
                   {answer.tips.map((t) => (
@@ -222,7 +222,7 @@ export function StylistView({ initialQuery }: { initialQuery?: string }) {
             )}
 
             {answer.proposals.length === 0 && (
-              <p className="py-6 text-center text-sm text-muted">Pas de tenue complète possible pour cette demande avec votre dressing actuel.</p>
+              <p className="py-6 text-center text-sm text-muted">{tr("Pas de tenue complète possible pour cette demande avec votre dressing actuel.")}</p>
             )}
             {answer.proposals.map((p, i) => (
               <ProposalCard
@@ -234,7 +234,7 @@ export function StylistView({ initialQuery }: { initialQuery?: string }) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      aria-label="J'aime cette tenue"
+                      aria-label={tr("J'aime cette tenue")}
                       aria-pressed={rated[p.signature] === "like"}
                       className={rated[p.signature] === "like" ? "bg-blush/70" : ""}
                       onClick={() => rate(p, "like")}
@@ -243,28 +243,27 @@ export function StylistView({ initialQuery }: { initialQuery?: string }) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      aria-label="Pas pour moi"
+                      aria-label={tr("Pas pour moi")}
                       aria-pressed={rated[p.signature] === "dislike"}
                       className={rated[p.signature] === "dislike" ? "bg-sand" : ""}
                       onClick={() => rate(p, "dislike")}
                       icon={<ThumbsDown className="size-4" />}
                     />
-                    <Button size="sm" variant="ghost" aria-label="Enregistrer cette tenue" onClick={() => save(p, titleFor(i))} icon={<Bookmark className="size-4" />} />
+                    <Button size="sm" variant="ghost" aria-label={tr("Enregistrer cette tenue")} onClick={() => save(p, titleFor(i))} icon={<Bookmark className="size-4" />} />
                   </>
                 }
               />
             ))}
             {answer.proposals.length > 0 && (
               <Button variant="secondary" className="w-full" icon={<WandSparkles className="size-4" />} onClick={() => run(answer.request, answer.parsed, answer.item)}>
-                Autres propositions
+                {tr("Autres propositions")}
               </Button>
             )}
           </section>
         )}
 
         <p className="pb-2 text-center text-[11px] leading-relaxed text-muted">
-          Le styliste applique des règles de mode à votre dressing et à votre Style DNA, sur ce téléphone. Ce n&apos;est pas une
-          intelligence artificielle conversationnelle.
+          {tr("Le styliste applique des règles de mode à votre dressing et à votre Style DNA, sur ce téléphone. Ce n'est pas une intelligence artificielle conversationnelle.")}
         </p>
       </div>
 
@@ -285,12 +284,12 @@ export function StylistView({ initialQuery }: { initialQuery?: string }) {
 function describe(a: Answer): string[] {
   const out: string[] = [];
   const p = a.parsed;
-  if (p.kind === "how-to-wear") out.push("Conseils de style");
-  if (a.item) out.push(`Avec : ${a.item.name}`);
-  if (p.occasionId && OCCASIONS[p.occasionId] && p.occasionId !== "today") out.push(OCCASIONS[p.occasionId].label);
-  if (p.occasionId === "today") out.push("Tenue du jour");
-  if (p.season) out.push(`Saison : ${SEASON_LABELS[p.season]}`);
-  for (const c of p.colors) out.push(`Couleur : ${colorLabel(c).toLowerCase()}`);
-  out.push(`${a.proposals.length || p.count} proposition${(a.proposals.length || p.count) > 1 ? "s" : ""}`);
+  if (p.kind === "how-to-wear") out.push(tr("Conseils de style"));
+  if (a.item) out.push(tr("Avec : {0}", a.item.name));
+  if (p.occasionId && OCCASIONS[p.occasionId] && p.occasionId !== "today") out.push(tr(OCCASIONS[p.occasionId].label));
+  if (p.occasionId === "today") out.push(tr("Tenue du jour"));
+  if (p.season) out.push(tr("Saison : {0}", tr(SEASON_LABELS[p.season])));
+  for (const c of p.colors) out.push(tr("Couleur : {0}", tr(colorLabel(c)).toLowerCase()));
+  out.push(tr("{0} proposition{1}", a.proposals.length || p.count, (a.proposals.length || p.count) > 1 ? "s" : ""));
   return out;
 }

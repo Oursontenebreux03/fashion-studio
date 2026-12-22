@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { COLORS, swatchStyle } from "@/lib/colors";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 /** Grille de pastilles de couleur. `multiple` : sélection de plusieurs couleurs. */
 export function ColorPicker({
@@ -25,8 +26,8 @@ export function ColorPicker({
           <button
             key={c.id}
             type="button"
-            title={c.name}
-            aria-label={c.name}
+            title={tr(c.name)}
+            aria-label={tr(c.name)}
             aria-pressed={selected}
             disabled={disabled}
             onClick={() => onToggle(c.id)}
@@ -43,7 +44,7 @@ export function ColorPicker({
                 <Check className="size-4 text-white mix-blend-difference" strokeWidth={2.5} />
               )}
             </span>
-            <span className="w-full truncate text-center text-[9.5px] leading-tight text-muted">{c.name}</span>
+            <span className="w-full truncate text-center text-[9.5px] leading-tight text-muted">{tr(c.name)}</span>
           </button>
         );
       })}

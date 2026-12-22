@@ -103,6 +103,11 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Téléphone en anglais : la page (pré-rendue en français) n'apparaît qu'une fois traduite. */
+html[data-lang-pending] body {
+  visibility: hidden;
+}
+
 body {
   background: var(--cream);
   color: var(--ink);

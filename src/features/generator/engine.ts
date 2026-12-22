@@ -10,6 +10,7 @@ import type { OutfitSlot, Season } from "@/lib/db";
 import type { OccasionProfile } from "../style/occasions";
 import { isHeel, occasionScore, outerwearChanceFor, preferenceScore, unsuitedFor, weatherScore, type Preferences, type WeatherLike } from "./personal";
 import { colorName, effectiveSeasons, fitsSeason, formality, harmonious, NEUTRALS, SEASON_LABELS } from "./rules";
+import { tr } from "@/lib/i18n";
 
 export interface EngineItem {
   id: string;
@@ -111,10 +112,10 @@ export function missingForOutfit(items: EngineItem[]): string[] {
   const has = (s: OutfitSlot) => usable.some((i) => i.slot === s);
   const missing: string[] = [];
   if (!has("onepiece") && !(has("top") && has("bottom"))) {
-    if (!has("top")) missing.push("un haut");
-    if (!has("bottom")) missing.push("un bas");
+    if (!has("top")) missing.push(tr("un haut"));
+    if (!has("bottom")) missing.push(tr("un bas"));
   }
-  if (!has("shoes")) missing.push("une paire de chaussures");
+  if (!has("shoes")) missing.push(tr("une paire de chaussures"));
   return missing;
 }
 
@@ -250,14 +251,14 @@ export function scoreLook(look: Look, opts: GenerateOptions): { score: number; r
   const colors = [...accents.keys()];
   if (colors.length === 0) {
     score += 4;
-    reasons.push("Palette neutre, facile à porter");
+    reasons.push(tr("Palette neutre, facile à porter"));
   } else if (colors.length === 1) {
     score += colors[0] === "multi" ? 4 : 6;
-    reasons.push(colors[0] === "multi" ? "Un imprimé mis en valeur par des basiques" : `Une touche de ${colorName(colors[0])} sur une base neutre`);
+    reasons.push(colors[0] === "multi" ? tr("Un imprimé mis en valeur par des basiques") : tr("Une touche de {0} sur une base neutre", colorName(colors[0])));
   } else if (colors.length === 2) {
     if (harmonious(colors[0], colors[1])) {
       score += 4;
-      reasons.push(`Accord ${colorName(colors[0])} et ${colorName(colors[1])}`);
+      reasons.push(tr("Accord {0} et {1}", colorName(colors[0]), colorName(colors[1])));
     } else score -= 7;
   } else {
     score -= 6 * (colors.length - 2) + 4;
@@ -268,7 +269,7 @@ export function scoreLook(look: Look, opts: GenerateOptions): { score: number; r
     // rien : la météo est notée plus bas
   } else if (pieces.every(([, it]) => fitsSeason(it, opts.season))) {
     score += 3;
-    reasons.push(`Pièces adaptées à la saison (${SEASON_LABELS[opts.season]})`);
+    reasons.push(tr("Pièces adaptées à la saison ({0})", tr(SEASON_LABELS[opts.season])));
   } else score -= 8;
 
   // --- Formalité et styles ---
@@ -282,7 +283,7 @@ export function scoreLook(look: Look, opts: GenerateOptions): { score: number; r
   const shared = [...styleCount.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]);
   if (shared.length) {
     score += Math.min(4, shared[0][1] * 1.5);
-    reasons.push(`Style cohérent : ${shared[0][0].toLowerCase()}`);
+    reasons.push(tr("Style cohérent : {0}", tr(shared[0][0]).toLowerCase()));
   }
   if (opts.style) {
     const matching = pieces.filter(([, it]) => it.styles.includes(opts.style!)).length;
@@ -299,7 +300,7 @@ export function scoreLook(look: Look, opts: GenerateOptions): { score: number; r
     if (it.wearCount <= 1) fresh++;
     if (it.favorite) score += 0.75;
   }
-  if (fresh >= 2) reasons.push("Met en avant des pièces peu portées");
+  if (fresh >= 2) reasons.push(tr("Met en avant des pièces peu portées"));
 
   // --- Occasion, couleurs demandées, goûts personnels ---
   const all = pieces.map(([, it]) => it);
@@ -311,7 +312,7 @@ export function scoreLook(look: Look, opts: GenerateOptions): { score: number; r
   if (opts.wantedColors?.length) {
     const hits = all.filter((it) => opts.wantedColors!.includes(it.primaryColor) || it.secondaryColors.some((c) => opts.wantedColors!.includes(c)));
     score += hits.length ? 5 + hits.length : -4;
-    if (hits.length) reasons.unshift(`Avec du ${colorName(hits[0].primaryColor)}, comme demandé`);
+    if (hits.length) reasons.unshift(tr("Avec du {0}, comme demandé", colorName(hits[0].primaryColor)));
   }
   if (opts.weather) {
     const w = weatherScore(all, opts.weather);

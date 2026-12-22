@@ -37,6 +37,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { DB_SCHEMA_VERSION, getDB, SettingKeys, updateProfile } from "@/lib/db";
 import { getStorageInfo, requestPersistentStorage, type StorageInfo } from "@/lib/storage";
 import { formatBytes } from "@/lib/utils";
+import { getLanguage, locale, setLanguage, tr, type Language } from "@/lib/i18n";
 
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0";
 
@@ -64,20 +65,20 @@ export function ProfileView() {
     refreshStorage();
     toast.show(
       ok
-        ? "Stockage protégé : le navigateur ne supprimera pas vos données."
-        : "Le navigateur a refusé pour l'instant. Installez l'app sur l'écran d'accueil puis réessayez.",
+        ? tr("Stockage protégé : le navigateur ne supprimera pas vos données.")
+        : tr("Le navigateur a refusé pour l'instant. Installez l'app sur l'écran d'accueil puis réessayez."),
     );
   };
 
   const saveName = async () => {
     await updateProfile({ firstName: draftName.trim(), onboarded: true });
     setEditing(false);
-    toast.show("Prénom enregistré.");
+    toast.show(tr("Prénom enregistré."));
   };
 
   return (
     <PageTransition>
-      <PageHeader eyebrow="Réglages" title="Profil" />
+      <PageHeader eyebrow={tr("Réglages")} title={tr("Profil")} />
 
       <div className="space-y-8 px-5">
         {/* Identité */}
@@ -88,18 +89,18 @@ export function ProfileView() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-display text-2xl leading-tight" data-testid="profile-name">
-                {profile?.firstName?.trim() || "Mon dressing"}
+                {profile?.firstName?.trim() || tr("Mon dressing")}
               </p>
               <p className="text-xs leading-snug text-muted">
-                Dressing n° {profile?.dressingId.slice(0, 8) ?? "…"}
+                {tr("Dressing n° {0}", profile?.dressingId.slice(0, 8) ?? "…")}
                 <br />
-                Créé le {profile ? new Date(profile.createdAt).toLocaleDateString("fr-FR") : "…"}
+                {tr("Créé le {0}", profile ? new Date(profile.createdAt).toLocaleDateString(locale()) : "…")}
               </p>
             </div>
             <Button
               variant="secondary"
               size="sm"
-              aria-label="Modifier le prénom"
+              aria-label={tr("Modifier le prénom")}
               icon={<Pencil className="size-4" strokeWidth={1.6} />}
               onClick={() => {
                 setDraftName(profile?.firstName ?? "");
@@ -111,61 +112,74 @@ export function ProfileView() {
 
         {/* Apparence */}
         <section>
-          <SectionTitle eyebrow="Apparence" title="Thème" />
+          <SectionTitle eyebrow={tr("Apparence")} title={tr("Thème")} />
           <Segmented<ThemePreference>
-            label="Thème"
+            label={tr("Thème")}
             value={theme}
             onChange={(t) => setTheme(t)}
             options={[
-              { value: "system", label: "Auto", icon: <SunMoon /> },
-              { value: "light", label: "Clair", icon: <Sun /> },
-              { value: "dark", label: "Sombre", icon: <Moon /> },
+              { value: "system", label: tr("Auto"), icon: <SunMoon /> },
+              { value: "light", label: tr("Clair"), icon: <Sun /> },
+              { value: "dark", label: tr("Sombre"), icon: <Moon /> },
             ]}
           />
-          <p className="mt-2 px-1 text-xs text-muted">« Auto » suit le réglage clair / sombre du téléphone.</p>
+          <p className="mt-2 px-1 text-xs text-muted">{tr("« Auto » suit le réglage clair / sombre du téléphone.")}</p>
+        </section>
+
+        {/* Langue */}
+        <section>
+          <SectionTitle eyebrow={tr("Affichage")} title={tr("Langue")} />
+          <Segmented<Language>
+            label={tr("Langue")}
+            value={getLanguage()}
+            onChange={setLanguage}
+            options={[
+              { value: "fr", label: "Français" },
+              { value: "en", label: "English" },
+            ]}
+          />
+          <p className="mt-2 px-1 text-xs text-muted">{tr("Les noms et notes que vous avez saisis ne sont pas traduits.")}</p>
         </section>
 
         {/* Installation */}
         <section>
-          <SectionTitle eyebrow="Écran d'accueil" title="Installer l'application" />
+          <SectionTitle eyebrow={tr("Écran d'accueil")} title={tr("Installer l'application")} />
           <Card className="p-4">
             {!installer.ready ? (
               <div className="h-16" />
             ) : installer.standalone ? (
-              <Row icon={<Smartphone />} title="Application installée" detail="Vous utilisez la version installée sur ce téléphone.">
-                <Chip tone="success">Installée</Chip>
+              <Row icon={<Smartphone />} title={tr("Application installée")} detail={tr("Vous utilisez la version installée sur ce téléphone.")}>
+                <Chip tone="success">{tr("Installée")}</Chip>
               </Row>
             ) : installer.canPrompt ? (
-              <Row icon={<Download />} title="Ajouter à l'écran d'accueil" detail="Une icône, en plein écran, utilisable hors connexion.">
+              <Row icon={<Download />} title={tr("Ajouter à l'écran d'accueil")} detail={tr("Une icône, en plein écran, utilisable hors connexion.")}>
                 <Button
                   size="sm"
                   onClick={async () => {
-                    if (await installer.install()) toast.show("Application installée.");
+                    if (await installer.install()) toast.show(tr("Application installée."));
                   }}
                 >
-                  Installer
+                  {tr("Installer")}
                 </Button>
               </Row>
             ) : installer.platform === "ios" ? (
               <div className="space-y-3 text-sm">
                 <p className="leading-relaxed text-muted">
-                  Sur iPhone, installez l&apos;app <strong className="text-ink">avant</strong> d&apos;ajouter vos
-                  vêtements : Safari et l&apos;app installée ne partagent pas leurs données.
+                  {tr("Sur iPhone, installez l'app")}{" "}<strong className="text-ink">{tr("avant")}</strong>{" "}{tr("d'ajouter vos vêtements : Safari et l'app installée ne partagent pas leurs données.")}
                 </p>
                 <Step n={1}>
-                  Touchez <Share className="inline size-4 align-[-3px]" strokeWidth={1.7} /> <b>Partager</b> dans Safari
+                  {tr("Touchez")}{" "}<Share className="inline size-4 align-[-3px]" strokeWidth={1.7} /> <b>{tr("Partager")}</b>{" "}{tr("dans Safari")}
                 </Step>
                 <Step n={2}>
-                  Choisissez <SquarePlus className="inline size-4 align-[-3px]" strokeWidth={1.7} />{" "}
-                  <b>Sur l&apos;écran d&apos;accueil</b>
+                  {tr("Choisissez")}{" "}<SquarePlus className="inline size-4 align-[-3px]" strokeWidth={1.7} />{" "}
+                  <b>{tr("Sur l'écran d'accueil")}</b>
                 </Step>
-                <Step n={3}>Ouvrez « Fashion Studio » depuis son icône</Step>
+                <Step n={3}>{tr("Ouvrez « Fashion Studio » depuis son icône")}</Step>
               </div>
             ) : (
               <div className="space-y-3 text-sm">
                 <p className="leading-relaxed text-muted">
-                  Ouvrez le menu du navigateur (⋮) puis choisissez <b className="text-ink">Installer l&apos;application</b>{" "}
-                  ou <b className="text-ink">Ajouter à l&apos;écran d&apos;accueil</b>.
+                  {tr("Ouvrez le menu du navigateur (⋮) puis choisissez")}{" "}<b className="text-ink">{tr("Installer l'application")}</b>{" "}{tr("ou")}{" "}<b className="text-ink">{tr("Ajouter à l'écran d'accueil")}</b>.
                 </p>
               </div>
             )}
@@ -174,34 +188,34 @@ export function ProfileView() {
 
         {/* Stockage */}
         <section>
-          <SectionTitle eyebrow="Sur ce téléphone" title="Données" />
+          <SectionTitle eyebrow={tr("Sur ce téléphone")} title={tr("Données")} />
           <Card className="divide-y divide-line">
             <div className="p-4">
               <Row
                 icon={<HardDrive />}
-                title="Espace utilisé"
+                title={tr("Espace utilisé")}
                 detail={
                   storage?.supported
-                    ? `${formatBytes(storage.usage)} sur ${formatBytes(storage.quota)} disponibles`
-                    : "Information non fournie par ce navigateur"
+                    ? tr("{0} sur {1} disponibles", formatBytes(storage.usage), formatBytes(storage.quota))
+                    : tr("Information non fournie par ce navigateur")
                 }
               />
             </div>
             <div className="p-4">
               <Row
                 icon={<ShieldCheck />}
-                title="Stockage protégé"
+                title={tr("Stockage protégé")}
                 detail={
                   storage?.persisted
-                    ? "Le navigateur ne supprimera pas vos données automatiquement."
-                    : "Demandez au navigateur de conserver vos données durablement."
+                    ? tr("Le navigateur ne supprimera pas vos données automatiquement.")
+                    : tr("Demandez au navigateur de conserver vos données durablement.")
                 }
               >
                 {storage?.persisted ? (
-                  <Chip tone="success">Actif</Chip>
+                  <Chip tone="success">{tr("Actif")}</Chip>
                 ) : (
                   <Button size="sm" variant="secondary" onClick={protect}>
-                    Protéger
+                    {tr("Protéger")}
                   </Button>
                 )}
               </Row>
@@ -209,55 +223,54 @@ export function ProfileView() {
             <Link href="/profil/sauvegarde/" className="block p-4" data-testid="link-backup">
               <Row
                 icon={<Archive />}
-                title="Sauvegarde & restauration"
+                title={tr("Sauvegarde & restauration")}
                 detail={
                   lastBackup
-                    ? `Dernière sauvegarde le ${new Date(lastBackup.at).toLocaleDateString("fr-FR")}`
-                    : "Aucune sauvegarde : pensez à en faire une."
+                    ? tr("Dernière sauvegarde le {0}", new Date(lastBackup.at).toLocaleDateString(locale()))
+                    : tr("Aucune sauvegarde : pensez à en faire une.")
                 }
               >
                 <ChevronRight className="size-4 text-taupe" />
               </Row>
             </Link>
             <Link href="/style-dna/" className="block p-4">
-              <Row icon={<Dna />} title="Mon Style DNA" detail="Couleurs, styles, confort et ce que l'app a appris.">
+              <Row icon={<Dna />} title={tr("Mon Style DNA")} detail={tr("Couleurs, styles, confort et ce que l'app a appris.")}>
                 <ChevronRight className="size-4 text-taupe" />
               </Row>
             </Link>
             <Link href="/meteo/" className="block p-4">
-              <Row icon={<CloudSun />} title="Météo (facultative)" detail="Tenues adaptées à la température et à la pluie.">
+              <Row icon={<CloudSun />} title={tr("Météo (facultative)")} detail={tr("Tenues adaptées à la température et à la pluie.")}>
                 <ChevronRight className="size-4 text-taupe" />
               </Row>
             </Link>
             <Link href="/statistiques/" className="block p-4">
-              <Row icon={<ChartPie />} title="Statistiques" detail="Répartition, couleurs, pièces oubliées, coût par utilisation.">
+              <Row icon={<ChartPie />} title={tr("Statistiques")} detail={tr("Répartition, couleurs, pièces oubliées, coût par utilisation.")}>
                 <ChevronRight className="size-4 text-taupe" />
               </Row>
             </Link>
             <Link href="/dressing/categories/" className="block p-4">
-              <Row icon={<Tags />} title="Catégories" detail="Renommer, ajouter, ordonner vos catégories.">
+              <Row icon={<Tags />} title={tr("Catégories")} detail={tr("Renommer, ajouter, ordonner vos catégories.")}>
                 <ChevronRight className="size-4 text-taupe" />
               </Row>
             </Link>
           </Card>
           <p className="mt-3 px-1 text-xs leading-relaxed text-muted">
-            Vos vêtements, photos et tenues sont stockés uniquement sur ce téléphone. Aucun compte, aucun envoi vers
-            Internet, aucun partage avec un autre dressing.
+            {tr("Vos vêtements, photos et tenues sont stockés uniquement sur ce téléphone. Aucun compte, aucun envoi vers Internet, aucun partage avec un autre dressing.")}
           </p>
         </section>
 
         {/* À propos */}
         <section>
-          <SectionTitle eyebrow="À propos" title="Application" />
+          <SectionTitle eyebrow={tr("À propos")} title={tr("Application")} />
           <Card className="divide-y divide-line text-sm">
-            <InfoLine label="Version" value={APP_VERSION} />
-            <InfoLine label="Format des données" value={`v${DB_SCHEMA_VERSION}`} />
-            <InfoLine label="Connexion" value={online ? "En ligne" : "Hors ligne — tout reste disponible"} />
+            <InfoLine label={tr("Version")} value={APP_VERSION} />
+            <InfoLine label={tr("Format des données")} value={`v${DB_SCHEMA_VERSION}`} />
+            <InfoLine label={tr("Connexion")} value={online ? tr("En ligne") : tr("Hors ligne — tout reste disponible")} />
           </Card>
         </section>
       </div>
 
-      <BottomSheet open={editing} onClose={() => setEditing(false)} title="Votre prénom">
+      <BottomSheet open={editing} onClose={() => setEditing(false)} title={tr("Votre prénom")}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -265,7 +278,7 @@ export function ProfileView() {
           }}
         >
           <input
-            aria-label="Prénom"
+            aria-label={tr("Prénom")}
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             maxLength={40}
@@ -274,10 +287,10 @@ export function ProfileView() {
           />
           <div className="mt-5 flex gap-3">
             <Button variant="ghost" className="flex-1" onClick={() => setEditing(false)}>
-              Annuler
+              {tr("Annuler")}
             </Button>
             <Button type="submit" className="flex-1">
-              Enregistrer
+              {tr("Enregistrer")}
             </Button>
           </div>
         </form>

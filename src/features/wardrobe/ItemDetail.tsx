@@ -18,10 +18,11 @@ import { ColorDot } from "./ColorPicker";
 import { learnFromItemIds } from "../style/dna";
 import { deleteItem, markWornToday, toggleFavorite } from "./repository";
 import { seasonLabel } from "./vocabulary";
+import { locale, tr } from "@/lib/i18n";
 
 const fmtDate = (iso: string) =>
-  new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-const fmtPrice = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+  new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
+const fmtPrice = (n: number) => n.toLocaleString(locale(), { style: "currency", currency: "EUR" });
 
 /** Fiche d'un vêtement. */
 export function ItemDetail({ id }: { id: string }) {
@@ -43,8 +44,8 @@ export function ItemDetail({ id }: { id: string }) {
   if (data && !item) {
     return (
       <>
-        <SubHeader backHref="/dressing/" backLabel="Dressing" />
-        <p className="px-6 py-16 text-center text-muted">Ce vêtement n&apos;existe plus.</p>
+        <SubHeader backHref="/dressing/" backLabel={tr("Dressing")} />
+        <p className="px-6 py-16 text-center text-muted">{tr("Ce vêtement n'existe plus.")}</p>
       </>
     );
   }
@@ -55,12 +56,12 @@ export function ItemDetail({ id }: { id: string }) {
     <>
       <SubHeader
         backHref="/dressing/"
-        backLabel="Dressing"
+        backLabel={tr("Dressing")}
         action={
           item && (
             <button
               type="button"
-              aria-label={item.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+              aria-label={item.favorite ? tr("Retirer des favoris") : tr("Ajouter aux favoris")}
               aria-pressed={item.favorite}
               onClick={() => toggleFavorite(item.id)}
               className={cn("grid size-10 place-items-center rounded-full", item.favorite ? "text-blush-deep" : "text-mocha")}
@@ -86,7 +87,7 @@ export function ItemDetail({ id }: { id: string }) {
               onClick={() => setShowOriginal((v) => !v)}
               className="absolute right-3 bottom-3 rounded-full bg-ivory/90 px-3 py-1.5 text-[11.5px] font-medium text-mocha"
             >
-              {showOriginal ? "Voir détouré" : "Photo d'origine"}
+              {showOriginal ? tr("Voir détouré") : tr("Photo d'origine")}
             </button>
           )}
         </div>
@@ -95,15 +96,15 @@ export function ItemDetail({ id }: { id: string }) {
           <>
             <div className="mt-5">
               <p className="eyebrow">
-                {data?.category?.name}
-                {item.subcategory ? ` · ${item.subcategory}` : ""}
+                {tr(data?.category?.name)}
+                {item.subcategory ? ` · ${tr(item.subcategory)}` : ""}
               </p>
               <h1 className="font-display mt-1 text-[2.1rem] leading-tight" data-testid="item-name">
                 {item.name}
               </h1>
               {item.excluded && (
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                  <Ban className="size-3.5" /> Exclu des propositions de tenues
+                  <Ban className="size-3.5" />{" "}{tr("Exclu des propositions de tenues")}
                 </p>
               )}
             </div>
@@ -112,12 +113,12 @@ export function ItemDetail({ id }: { id: string }) {
               {[item.primaryColor, ...item.secondaryColors].map((c) => (
                 <Chip key={c}>
                   <ColorDot id={c} />
-                  {getColor(c)?.name ?? c}
+                  {tr(getColor(c)?.name) ?? c}
                 </Chip>
               ))}
-              {item.seasons.length === 4 ? <Chip tone="blush">Toutes saisons</Chip> : item.seasons.map((s) => <Chip key={s} tone="blush">{seasonLabel(s)}</Chip>)}
+              {item.seasons.length === 4 ? <Chip tone="blush">{tr("Toutes saisons")}</Chip> : item.seasons.map((s) => <Chip key={s} tone="blush">{tr(seasonLabel(s))}</Chip>)}
               {item.styles.map((s) => (
-                <Chip key={s}>{s}</Chip>
+                <Chip key={s}>{tr(s)}</Chip>
               ))}
             </div>
 
@@ -128,13 +129,13 @@ export function ItemDetail({ id }: { id: string }) {
                 onClick={async () => {
                   const { already } = await markWornToday(item.id);
                   if (!already) await learnFromItemIds([item.id], "wear");
-                  toast.show(already ? "Déjà noté pour aujourd'hui." : "Noté : porté aujourd'hui.");
+                  toast.show(already ? tr("Déjà noté pour aujourd'hui.") : tr("Noté : porté aujourd'hui."));
                 }}
               >
-                Porté aujourd&apos;hui
+                {tr("Porté aujourd'hui")}
               </Button>
               <ButtonLink href={`/dressing/modifier/?id=${item.id}`} variant="secondary" icon={<Pencil className="size-4" />}>
-                Modifier
+                {tr("Modifier")}
               </ButtonLink>
             </div>
 
@@ -144,29 +145,29 @@ export function ItemDetail({ id }: { id: string }) {
               className="mt-3 w-full"
               icon={<WandSparkles className="size-4" />}
             >
-              Créer une tenue avec cette pièce
+              {tr("Créer une tenue avec cette pièce")}
             </ButtonLink>
 
             <Card className="mt-4 divide-y divide-line text-sm">
-              <Info label="Porté" value={`${item.wearCount} fois`} />
-              <Info label="Dernière fois" value={item.lastWornAt ? fmtDate(item.lastWornAt) : "Jamais"} />
-              {item.price !== undefined && <Info label="Prix d'achat" value={fmtPrice(item.price)} />}
-              {item.price !== undefined && item.wearCount > 0 && <Info label="Coût par utilisation" value={fmtPrice(item.price / item.wearCount)} />}
-              {item.material && <Info label="Matière" value={item.material} />}
-              {item.brand && <Info label="Marque" value={item.brand} />}
-              {item.size && <Info label="Taille" value={item.size} />}
-              <Info label="Ajouté le" value={fmtDate(item.createdAt)} />
+              <Info label={tr("Porté")} value={tr("{0} fois", item.wearCount)} />
+              <Info label={tr("Dernière fois")} value={item.lastWornAt ? fmtDate(item.lastWornAt) : tr("Jamais")} />
+              {item.price !== undefined && <Info label={tr("Prix d'achat")} value={fmtPrice(item.price)} />}
+              {item.price !== undefined && item.wearCount > 0 && <Info label={tr("Coût par utilisation")} value={fmtPrice(item.price / item.wearCount)} />}
+              {item.material && <Info label={tr("Matière")} value={tr(item.material)} />}
+              {item.brand && <Info label={tr("Marque")} value={item.brand} />}
+              {item.size && <Info label={tr("Taille")} value={item.size} />}
+              <Info label={tr("Ajouté le")} value={fmtDate(item.createdAt)} />
             </Card>
 
             {item.notes && (
               <Card className="mt-4 p-4">
-                <p className="eyebrow mb-1.5">Mes notes</p>
+                <p className="eyebrow mb-1.5">{tr("Mes notes")}</p>
                 <p className="text-sm leading-relaxed whitespace-pre-line">{item.notes}</p>
               </Card>
             )}
 
             <Button variant="ghost" className="mt-6 w-full text-danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
-              Supprimer ce vêtement
+              {tr("Supprimer ce vêtement")}
             </Button>
           </>
         )}
@@ -174,19 +175,18 @@ export function ItemDetail({ id }: { id: string }) {
 
       <ConfirmSheet
         open={confirmDelete}
-        title="Supprimer ce vêtement ?"
-        confirmLabel="Supprimer"
+        title={tr("Supprimer ce vêtement ?")}
+        confirmLabel={tr("Supprimer")}
         danger
         onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => {
           await deleteItem(id);
           setConfirmDelete(false);
-          toast.show("Vêtement supprimé.");
+          toast.show(tr("Vêtement supprimé."));
           router.replace("/dressing/");
         }}
       >
-        « {item?.name} » et ses photos seront définitivement retirés de ce téléphone. Il sera aussi retiré des tenues où il
-        apparaît.
+        {tr("« {0} » et ses photos seront définitivement retirés de ce téléphone. Il sera aussi retiré des tenues où il apparaît.", item?.name)}
       </ConfirmSheet>
     </>
   );

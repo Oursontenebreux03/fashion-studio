@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { updateProfile } from "@/lib/db";
+import { tr } from "@/lib/i18n";
 
 /** Premier lancement : présentation et prénom (facultatif). */
 export function WelcomeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -21,10 +22,9 @@ export function WelcomeSheet({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Bienvenue dans votre studio">
+    <BottomSheet open={open} onClose={onClose} title={tr("Bienvenue dans votre studio")}>
       <p className="mb-5 text-sm leading-relaxed text-muted">
-        Votre dressing est enregistré uniquement sur ce téléphone : pas de compte, pas de cloud, et l&apos;application
-        fonctionne même sans connexion.
+        {tr("Votre dressing est enregistré uniquement sur ce téléphone : pas de compte, pas de cloud, et l'application fonctionne même sans connexion.")}
       </p>
       <form
         onSubmit={(e) => {
@@ -33,7 +33,7 @@ export function WelcomeSheet({ open, onClose }: { open: boolean; onClose: () => 
         }}
       >
         <label htmlFor="welcome-name" className="eyebrow mb-2 block">
-          Comment vous appelez-vous ?
+          {tr("Comment vous appelez-vous ?")}
         </label>
         <input
           id="welcome-name"
@@ -41,15 +41,15 @@ export function WelcomeSheet({ open, onClose }: { open: boolean; onClose: () => 
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
           autoComplete="given-name"
-          placeholder="Votre prénom"
+          placeholder={tr("Votre prénom")}
           className="h-12 w-full rounded-2xl border border-linen bg-cream px-4 text-base outline-none placeholder:text-taupe focus:border-mocha"
         />
         <div className="mt-5 flex gap-3">
           <Button type="button" variant="ghost" className="flex-1" disabled={saving} onClick={() => finish("")}>
-            Passer
+            {tr("Passer")}
           </Button>
           <Button type="submit" className="flex-1" disabled={saving}>
-            Commencer
+            {tr("Commencer")}
           </Button>
         </div>
       </form>

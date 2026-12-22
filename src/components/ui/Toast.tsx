@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { tr } from "@/lib/i18n";
 
 interface ToastAction {
   label: string;
@@ -72,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               )}
               {t.persistent && (
                 <button type="button" className="text-xs text-taupe" onClick={() => dismiss(t.id)}>
-                  Plus tard
+                  {tr("Plus tard")}
                 </button>
               )}
             </motion.div>

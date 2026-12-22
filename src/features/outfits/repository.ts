@@ -1,5 +1,6 @@
 import { getDB, type Collection, type Outfit, type OutfitSlot } from "@/lib/db";
 import { todayISODate, uuid } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 export interface OutfitPiece {
   id: string;
@@ -19,7 +20,7 @@ export async function saveOutfit(input: {
   const now = new Date().toISOString();
   const outfit: Outfit = {
     id: uuid(),
-    name: input.name.trim() || "Ma tenue",
+    name: input.name.trim() || tr("Ma tenue"),
     itemIds: input.pieces.map((p) => p.id),
     slots: Object.fromEntries(input.pieces.map((p) => [p.id, p.slot])),
     favorite: input.favorite ?? false,
@@ -35,7 +36,7 @@ export async function saveOutfit(input: {
 /** Modifie le nom, les notes, l'occasion ou les collections d'une tenue. */
 export async function updateOutfit(id: string, patch: Partial<Pick<Outfit, "name" | "notes" | "occasion" | "collectionIds" | "favorite">>): Promise<void> {
   const clean = { ...patch };
-  if (clean.name !== undefined) clean.name = clean.name.trim() || "Ma tenue";
+  if (clean.name !== undefined) clean.name = clean.name.trim() || tr("Ma tenue");
   if (clean.notes !== undefined) clean.notes = clean.notes.trim() || undefined;
   await getDB().outfits.update(id, { ...clean, updatedAt: new Date().toISOString() });
 }
@@ -158,12 +159,12 @@ export async function createCollection(name: string): Promise<string> {
   const last = await db.collections.orderBy("order").last();
   const now = new Date().toISOString();
   const id = uuid();
-  await db.collections.add({ id, name: name.trim() || "Collection", order: (last?.order ?? -1) + 1, createdAt: now, updatedAt: now });
+  await db.collections.add({ id, name: name.trim() || tr("Collection"), order: (last?.order ?? -1) + 1, createdAt: now, updatedAt: now });
   return id;
 }
 
 export async function renameCollection(id: string, name: string): Promise<void> {
-  await getDB().collections.update(id, { name: name.trim() || "Collection", updatedAt: new Date().toISOString() });
+  await getDB().collections.update(id, { name: name.trim() || tr("Collection"), updatedAt: new Date().toISOString() });
 }
 
 /** Supprime une collection (les tenues sont conservées). */

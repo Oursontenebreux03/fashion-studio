@@ -9,6 +9,7 @@ import type { EncodedImage } from "@/lib/images/process";
 import { uuid } from "@/lib/utils";
 import { FACE_ASPECT, ownHeadAspect, SKINS, startHead, type BodySpec, type BodyStyle, type HeadBox, type Pose } from "./mannequin";
 import type { PhotoBodyId } from "./photoBodies";
+import { tr } from "@/lib/i18n";
 
 export const FITTING_KEY = "fittingRoom";
 
@@ -45,7 +46,7 @@ export interface FittingState {
   pendingItemIds?: string[];
 }
 
-export function newCharacter(name = "Moi", style: BodyStyle = "photo", id = uuid()): Character {
+export function newCharacter(name = tr("Moi"), style: BodyStyle = "photo", id = uuid()): Character {
   const c = { id, name, style, pose: "relaxed" as const, skin: SKINS[1], body: "#2b2420", photoBody: "femme-moyenne" as const, useFace: true };
   return { ...c, head: startHead(bodySpec(c)) };
 }
@@ -76,7 +77,7 @@ function migrate(raw: unknown): FittingState {
   // Premier personnage (identifiant fixe tant qu'il n'est pas enregistré). Reprise de l'ancienne
   // cabine : le visage et la teinte sont conservés, les pièces seront replacées.
   // Une cabine neuve commence avec un corps réaliste.
-  const c = newCharacter("Moi", raw ? "doll" : "photo", "moi");
+  const c = newCharacter(tr("Moi"), raw ? "doll" : "photo", "moi");
   c.pose = old.pose ?? "relaxed";
   c.skin = old.skin ?? c.skin;
   c.useFace = old.useFace ?? true;
@@ -111,7 +112,7 @@ export async function updateCharacter(id: string, patch: Partial<Character>): Pr
 export async function addCharacter(name: string, style: BodyStyle): Promise<string> {
   let id = "";
   await mutate((s) => {
-    const c = newCharacter(name.trim() || `Personnage ${s.characters.length + 1}`, style);
+    const c = newCharacter(name.trim() || tr("Personnage {0}", s.characters.length + 1), style);
     id = c.id;
     return { ...s, characters: [...s.characters, c], activeId: c.id };
   });
@@ -167,13 +168,13 @@ export async function saveFittingOutfit(input: { id?: string; name: string; look
   const itemIds = input.look.layers.map((l) => l.itemId);
   const slots = Object.fromEntries(itemIds.map((id) => [id, input.slots[id] ?? "accessory"])) as Record<string, never>;
   if (input.id && (await db.outfits.get(input.id))) {
-    await db.outfits.update(input.id, { name: input.name.trim() || "Tenue cabine", itemIds, slots, fitting: input.look, updatedAt: now });
+    await db.outfits.update(input.id, { name: input.name.trim() || tr("Tenue cabine"), itemIds, slots, fitting: input.look, updatedAt: now });
     return input.id;
   }
   const id = uuid();
   await db.outfits.add({
     id,
-    name: input.name.trim() || "Tenue cabine",
+    name: input.name.trim() || tr("Tenue cabine"),
     itemIds,
     slots,
     favorite: false,

@@ -16,6 +16,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { getSafetySnapshot } from "@/lib/backup/safety";
 import { getDB, setSetting, SettingKeys } from "@/lib/db";
 import { formatBytes } from "@/lib/utils";
+import { locale, tr } from "@/lib/i18n";
 
 interface LastBackup {
   at: string;
@@ -25,7 +26,7 @@ interface LastBackup {
 }
 
 const fmtDateTime = (iso: string) =>
-  new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleString(locale(), { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Sauvegarder / restaurer le dressing (fichier ZIP), entièrement hors ligne. */
 export function BackupView() {
@@ -59,7 +60,7 @@ export function BackupView() {
       setReady(await createBackup((done, total) => setProgress({ done, total })));
     } catch (e) {
       console.error(e);
-      setError("La sauvegarde n'a pas pu être créée. Vérifiez l'espace libre du téléphone.");
+      setError(tr("La sauvegarde n'a pas pu être créée. Vérifiez l'espace libre du téléphone."));
     } finally {
       setPreparing(false);
       setProgress(null);
@@ -73,7 +74,7 @@ export function BackupView() {
     if (outcome === "cancelled") return;
     const last: LastBackup = { at: ready.manifest.createdAt, size: ready.size, items: ready.manifest.counts.items, filename: ready.filename };
     await setSetting(SettingKeys.lastBackup, last);
-    toast.show(outcome === "shared" ? "Sauvegarde partagée." : "Sauvegarde téléchargée.");
+    toast.show(outcome === "shared" ? tr("Sauvegarde partagée.") : tr("Sauvegarde téléchargée."));
     setReady(null);
   };
 
@@ -84,7 +85,7 @@ export function BackupView() {
     try {
       setPlan(await readBackup(file));
     } catch (e) {
-      setError(e instanceof BackupError ? e.message : "Ce fichier n'a pas pu être lu.");
+      setError(e instanceof BackupError ? e.message : tr("Ce fichier n'a pas pu être lu."));
     } finally {
       setReading(false);
     }
@@ -96,17 +97,17 @@ export function BackupView() {
     try {
       if (mode === "merge") {
         const r = await applyMerge(plan);
-        toast.show(`Fusion terminée : ${r.added} ajout${r.added > 1 ? "s" : ""}, ${r.updated} mise${r.updated > 1 ? "s" : ""} à jour, ${r.duplicates} doublon${r.duplicates > 1 ? "s" : ""} évité${r.duplicates > 1 ? "s" : ""}.`, { persistent: true });
+        toast.show(tr("Fusion terminée : {0} ajout{1}, {2} mise{3} à jour, {4} doublon{5} évité{6}.", r.added, r.added > 1 ? "s" : "", r.updated, r.updated > 1 ? "s" : "", r.duplicates, r.duplicates > 1 ? "s" : "", r.duplicates > 1 ? "s" : ""), { persistent: true });
       } else {
         await applyRestore(plan);
-        toast.show("Dressing restauré.");
+        toast.show(tr("Dressing restauré."));
       }
       setPlan(null);
       router.push("/dressing/");
     } catch (e) {
       console.error(e);
       setPlan(null);
-      setError("La restauration a échoué. Vos données actuelles n'ont pas été modifiées.");
+      setError(tr("La restauration a échoué. Vos données actuelles n'ont pas été modifiées."));
     } finally {
       setRestoring(false);
     }
@@ -118,10 +119,10 @@ export function BackupView() {
     try {
       await applyRestore(await readBackup(snap.blob));
       setUndoOpen(false);
-      toast.show("Données d'avant la restauration rétablies.");
+      toast.show(tr("Données d'avant la restauration rétablies."));
     } catch {
       setUndoOpen(false);
-      setError("Impossible de rétablir la copie de sécurité.");
+      setError(tr("Impossible de rétablir la copie de sécurité."));
     }
   };
 
@@ -129,7 +130,7 @@ export function BackupView() {
 
   return (
     <>
-      <SubHeader backHref="/profil/" backLabel="Profil" title="Sauvegarde" />
+      <SubHeader backHref="/profil/" backLabel={tr("Profil")} title={tr("Sauvegarde")} />
       <main className="page-in mx-auto max-w-lg space-y-8 px-5 pt-5 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
         {/* État */}
         <Card className="flex items-start gap-4 p-4">
@@ -138,16 +139,16 @@ export function BackupView() {
           </div>
           <div className="min-w-0 text-sm">
             <p className="font-medium" data-testid="last-backup">
-              {info?.last ? `Dernière sauvegarde : ${fmtDateTime(info.last.at)}` : "Aucune sauvegarde pour l'instant"}
+              {info?.last ? tr("Dernière sauvegarde : {0}", fmtDateTime(info.last.at)) : tr("Aucune sauvegarde pour l'instant")}
             </p>
             <p className="mt-0.5 text-muted">
               {info?.last
-                ? `${formatBytes(info.last.size)} · ${info.last.items} vêtement${info.last.items > 1 ? "s" : ""}`
-                : "Sauvegardez régulièrement : c'est la seule copie de votre dressing en dehors de ce téléphone."}
+                ? tr("{0} · {1} vêtement{2}", formatBytes(info.last.size), info.last.items, info.last.items > 1 ? "s" : "")
+                : tr("Sauvegardez régulièrement : c'est la seule copie de votre dressing en dehors de ce téléphone.")}
             </p>
             {info && (
               <p className="mt-2 text-xs text-muted">
-                Actuellement : {info.items} vêtement{info.items > 1 ? "s" : ""}, {info.images} photo{info.images > 1 ? "s" : ""}.
+                {tr("Actuellement : {0} vêtement{1}, {2} photo{3}.", info.items, info.items > 1 ? "s" : "", info.images, info.images > 1 ? "s" : "")}
               </p>
             )}
           </div>
@@ -161,35 +162,33 @@ export function BackupView() {
 
         {/* Sauvegarder */}
         <section>
-          <SectionTitle eyebrow="Exporter" title="Sauvegarder" />
+          <SectionTitle eyebrow={tr("Exporter")} title={tr("Sauvegarder")} />
           <p className="mb-4 text-sm leading-relaxed text-muted">
-            Crée un fichier ZIP contenant tout votre dressing : vêtements, photos originales et détourées, catégories, tenues,
-            calendrier, préférences. Fonctionne sans connexion.
+            {tr("Crée un fichier ZIP contenant tout votre dressing : vêtements, photos originales et détourées, catégories, tenues, calendrier, préférences. Fonctionne sans connexion.")}
           </p>
           {ready ? (
             <Card className="p-4">
-              <p className="text-sm font-medium">Sauvegarde prête</p>
+              <p className="text-sm font-medium">{tr("Sauvegarde prête")}</p>
               <p className="mt-0.5 truncate text-xs text-muted" data-testid="backup-ready">
                 {ready.filename} · {formatBytes(ready.size)}
               </p>
               <Button className="mt-4 w-full" onClick={saveFile} icon={<Download className="size-4" />}>
-                Enregistrer le fichier
+                {tr("Enregistrer le fichier")}
               </Button>
-              <p className="mt-2 text-center text-xs text-muted">Choisissez « Enregistrer dans Fichiers », Drive, AirDrop…</p>
+              <p className="mt-2 text-center text-xs text-muted">{tr("Choisissez « Enregistrer dans Fichiers », Drive, AirDrop…")}</p>
             </Card>
           ) : (
             <Button className="w-full" onClick={prepare} disabled={preparing} icon={<Archive className="size-4" />}>
-              {preparing ? (progress && progress.total ? `Préparation… photos ${progress.done}/${progress.total}` : "Préparation…") : "Sauvegarder mon dressing"}
+              {preparing ? (progress && progress.total ? tr("Préparation… photos {0}/{1}", progress.done, progress.total) : tr("Préparation…")) : tr("Sauvegarder mon dressing")}
             </Button>
           )}
         </section>
 
         {/* Restaurer */}
         <section>
-          <SectionTitle eyebrow="Importer" title="Restaurer" />
+          <SectionTitle eyebrow={tr("Importer")} title={tr("Restaurer")} />
           <p className="mb-4 text-sm leading-relaxed text-muted">
-            Remplace le dressing de ce téléphone par celui d&apos;une sauvegarde. Le fichier est vérifié avant toute
-            modification, et une copie de sécurité des données actuelles est faite automatiquement.
+            {tr("Remplace le dressing de ce téléphone par celui d'une sauvegarde. Le fichier est vérifié avant toute modification, et une copie de sécurité des données actuelles est faite automatiquement.")}
           </p>
           <input
             ref={fileRef}
@@ -204,75 +203,73 @@ export function BackupView() {
             }}
           />
           <Button variant="secondary" className="w-full" onClick={() => fileRef.current?.click()} disabled={reading} icon={<ArchiveRestore className="size-4" />}>
-            {reading ? "Vérification du fichier…" : "Restaurer mon dressing"}
+            {reading ? tr("Vérification du fichier…") : tr("Restaurer mon dressing")}
           </Button>
           {safety && (
             <button type="button" onClick={() => setUndoOpen(true)} className="mt-3 flex w-full items-center justify-center gap-1.5 text-xs font-medium text-mocha">
               <History className="size-3.5" />
-              Revenir à l&apos;état d&apos;avant la dernière restauration
+              {tr("Revenir à l'état d'avant la dernière restauration")}
             </button>
           )}
         </section>
 
         {/* Transfert */}
         <section>
-          <SectionTitle eyebrow="Nouveau téléphone" title="Transférer" />
+          <SectionTitle eyebrow={tr("Nouveau téléphone")} title={tr("Transférer")} />
           <Card className="divide-y divide-line text-sm">
-            <Step n={1} title="Sur l'ancien téléphone">Touchez « Sauvegarder mon dressing », puis enregistrez le fichier.</Step>
-            <Step n={2} title="Envoyez le fichier vers le nouveau téléphone">
-              AirDrop ou Partage à proximité, Google Drive / iCloud Drive, e-mail, câble USB ou carte SD. Le fichier fonctionne
-              entre iPhone et Android.
+            <Step n={1} title={tr("Sur l'ancien téléphone")}>{tr("Touchez « Sauvegarder mon dressing », puis enregistrez le fichier.")}</Step>
+            <Step n={2} title={tr("Envoyez le fichier vers le nouveau téléphone")}>
+              {tr("AirDrop ou Partage à proximité, Google Drive / iCloud Drive, e-mail, câble USB ou carte SD. Le fichier fonctionne entre iPhone et Android.")}
             </Step>
-            <Step n={3} title="Sur le nouveau téléphone">
-              Installez l&apos;application (Profil → Installer), puis ouvrez ici « Restaurer mon dressing » et choisissez le fichier.
+            <Step n={3} title={tr("Sur le nouveau téléphone")}>
+              {tr("Installez l'application (Profil → Installer), puis ouvrez ici « Restaurer mon dressing » et choisissez le fichier.")}
             </Step>
           </Card>
           <p className="mt-3 text-xs leading-relaxed text-muted">
-            Conservez une sauvegarde récente hors du téléphone : en cas de perte, de casse ou de réinitialisation, c&apos;est
-            elle qui permet de tout retrouver.
+            {tr("Conservez une sauvegarde récente hors du téléphone : en cas de perte, de casse ou de réinitialisation, c'est elle qui permet de tout retrouver.")}
           </p>
         </section>
       </main>
 
-      <BottomSheet open={plan !== null} onClose={() => !restoring && setPlan(null)} title="Restaurer cette sauvegarde ?">
+      <BottomSheet open={plan !== null} onClose={() => !restoring && setPlan(null)} title={tr("Restaurer cette sauvegarde ?")}>
         {plan && (
           <div className="space-y-3 text-sm leading-relaxed text-muted" data-testid="restore-summary">
             <p>
-              Sauvegarde du <b className="text-ink">{fmtDateTime(plan.manifest.createdAt)}</b>
-              {plan.manifest.ownerName ? ` (dressing de ${plan.manifest.ownerName})` : ""} :{" "}
+              {tr("Sauvegarde du")}{" "}<b className="text-ink">{fmtDateTime(plan.manifest.createdAt)}</b>
+              {plan.manifest.ownerName ? tr(" (dressing de {0})", plan.manifest.ownerName) : ""}{tr(" :")}{" "}
               <b className="text-ink">
-                {plan.manifest.counts.items} vêtement{plan.manifest.counts.items > 1 ? "s" : ""}
+                {tr("{0} vêtement{1}", plan.manifest.counts.items, plan.manifest.counts.items > 1 ? "s" : "")}
               </b>
-              , {plan.manifest.counts.images} photos, {plan.manifest.counts.outfits} tenues.
+              {tr(", {0} photos, {1} tenues.", plan.manifest.counts.images, plan.manifest.counts.outfits)}
             </p>
             {plan.otherDressing && (
-              <p className="rounded-xl bg-blush/50 px-3 py-2 text-ink">Attention : cette sauvegarde provient d&apos;un autre dressing.</p>
+              <p className="rounded-xl bg-blush/50 px-3 py-2 text-ink">{tr("Attention : cette sauvegarde provient d'un autre dressing.")}</p>
             )}
             {plan.warnings.map((w) => (
               <p key={w} className="text-xs">
                 {w}
               </p>
             ))}
-            <p className="text-xs">Le fichier a été vérifié. Une copie de sécurité de ce téléphone est faite juste avant.</p>
+            <p className="text-xs">{tr("Le fichier a été vérifié. Une copie de sécurité de ce téléphone est faite juste avant.")}</p>
           </div>
         )}
         {plan && (
           <div className="mt-5 space-y-2">
             {plan.currentItems > 0 && (
               <Button className="w-full" disabled={restoring} onClick={() => restore("merge")}>
-                Fusionner avec mon dressing
+                {tr("Fusionner avec mon dressing")}
               </Button>
             )}
             <Button variant={plan.currentItems > 0 ? "secondary" : "primary"} className="w-full" disabled={restoring} onClick={() => restore("replace")}>
-              {plan.currentItems > 0 ? `Tout remplacer (${plan.currentItems} vêtement${plan.currentItems > 1 ? "s" : ""} actuel${plan.currentItems > 1 ? "s" : ""})` : "Restaurer"}
+              {plan.currentItems > 0 ? tr("Tout remplacer ({0} vêtement{1} actuel{2})", plan.currentItems, plan.currentItems > 1 ? "s" : "", plan.currentItems > 1 ? "s" : "") : tr("Restaurer")}
             </Button>
             {plan.currentItems > 0 && (
               <p className="text-center text-[11px] leading-relaxed text-muted">
-                Fusionner ajoute ce qui manque, garde la version la plus récente de chaque élément et évite les doublons.
+                {tr("Fusionner ajoute ce qui manque, garde la version la plus récente de chaque élément et évite les doublons.")}
               </p>
             )}
             <Button variant="ghost" className="w-full" disabled={restoring} onClick={() => setPlan(null)}>
-              Annuler
+              {tr("Annuler")}
             </Button>
           </div>
         )}
@@ -280,15 +277,14 @@ export function BackupView() {
 
       <ConfirmSheet
         open={undoOpen}
-        title="Revenir en arrière ?"
-        confirmLabel="Rétablir"
+        title={tr("Revenir en arrière ?")}
+        confirmLabel={tr("Rétablir")}
         onCancel={() => setUndoOpen(false)}
         onConfirm={undoRestore}
       >
         {safety && (
           <>
-            Les données présentes avant la restauration du {fmtDateTime(safety.createdAt)} ({safety.items} vêtement
-            {safety.items > 1 ? "s" : ""}) remplaceront le contenu actuel.
+            {tr("Les données présentes avant la restauration du {0} ({1} vêtement{2}) remplaceront le contenu actuel.", fmtDateTime(safety.createdAt), safety.items, safety.items > 1 ? "s" : "")}
           </>
         )}
       </ConfirmSheet>

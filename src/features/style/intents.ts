@@ -10,6 +10,8 @@
  * Le résultat dit toujours ce qui a été compris (et rien de plus).
  */
 import type { Season } from "@/lib/db";
+import { isEnglish } from "@/lib/i18n";
+import { requestToFrench } from "@/lib/i18n/understand";
 
 export type IntentKind = "occasion" | "with-item" | "how-to-wear" | "today" | "unknown";
 
@@ -32,7 +34,7 @@ export interface MatchableItem {
   primaryColor: string;
 }
 
-export const norm = (s: string) =>
+const base = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
@@ -41,6 +43,9 @@ export const norm = (s: string) =>
     .replace(/[^a-z0-9\s-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+/** Texte simplifié ; en anglais, les mots connus deviennent leurs équivalents français. */
+export const norm = (s: string) => (isEnglish() ? requestToFrench(base(s)) : base(s));
 
 const has = (text: string, words: string[]) => words.some((w) => new RegExp(`(^|\\s)${w}`).test(text));
 
@@ -162,6 +167,8 @@ function detectCount(t: string): number {
   if (/(^|\s)(deux|2)\s/.test(`${t} `)) return 2;
   if (/(^|\s)(quatre|4)\s/.test(`${t} `)) return 4;
   if (/(une|1) (tenue|idee|look)/.test(t)) return 1;
+  // En anglais, l'adjectif précède : « an elegant outfit ».
+  if (isEnglish() && /(^|\s)une \S+ (tenue|idee)/.test(t)) return 1;
   return 3;
 }
 

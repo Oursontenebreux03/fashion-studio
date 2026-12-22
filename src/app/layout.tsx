@@ -4,6 +4,8 @@ import { AppBootstrap } from "@/components/layout/AppBootstrap";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { GarmentDrop } from "@/features/wardrobe/GarmentDrop";
 import { ToastProvider } from "@/components/ui/Toast";
+import { LANGUAGE_BOOT_SCRIPT } from "@/lib/i18n";
+import { LanguageGate } from "@/lib/i18n/LanguageGate";
 import { THEME_BOOT_SCRIPT, THEME_COLORS } from "@/lib/theme";
 import "./globals.css";
 
@@ -48,18 +50,20 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning : l'attribut data-theme est posé avant React par le script ci-dessous.
+    // suppressHydrationWarning : les attributs data-theme et data-lang-pending sont posés avant React par le script ci-dessous.
     <html lang="fr" className={`${cormorant.variable} ${dmSans.variable} antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT + LANGUAGE_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-dvh">
-        <ToastProvider>
-          <AppBootstrap />
-          {children}
-          <BottomNav />
-          <GarmentDrop />
-        </ToastProvider>
+        <LanguageGate>
+          <ToastProvider>
+            <AppBootstrap />
+            {children}
+            <BottomNav />
+            <GarmentDrop />
+          </ToastProvider>
+        </LanguageGate>
       </body>
     </html>
   );

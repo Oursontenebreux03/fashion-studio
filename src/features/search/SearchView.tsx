@@ -13,6 +13,7 @@ import { clearHistory, rememberQuery, type SearchHistory } from "./history";
 import { ImageSearchPanel } from "./ImageSearchPanel";
 import { ImportPanel } from "./ImportPanel";
 import { EXAMPLES, SHOPS } from "./shops";
+import { tr } from "@/lib/i18n";
 
 type Tab = "text" | "image" | "link";
 
@@ -38,23 +39,22 @@ export function SearchView({ initialUrl, initialTab }: { initialUrl?: string; in
 
   return (
     <>
-      <SubHeader backHref="/" backLabel="Accueil" title="Rechercher en ligne" />
+      <SubHeader backHref="/" backLabel={tr("Accueil")} title={tr("Rechercher en ligne")} />
       <main className="page-in mx-auto max-w-lg space-y-5 px-5 pt-5 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
         {!online && (
           <p className="flex items-center gap-2 rounded-2xl bg-sand/70 px-4 py-3 text-sm" role="status" data-testid="offline-note">
-            <CloudOff className="size-4 shrink-0" /> Connexion nécessaire pour chercher en ligne. Votre dressing, vos envies et vos
-            recherches récentes restent disponibles.
+            <CloudOff className="size-4 shrink-0" />{" "}{tr("Connexion nécessaire pour chercher en ligne. Votre dressing, vos envies et vos recherches récentes restent disponibles.")}
           </p>
         )}
 
         <Segmented<Tab>
-          label="Type de recherche"
+          label={tr("Type de recherche")}
           value={tab}
           onChange={setTab}
           options={[
-            { value: "text", label: "Texte" },
-            { value: "image", label: "Image" },
-            { value: "link", label: "Ajouter par lien" },
+            { value: "text", label: tr("Texte") },
+            { value: "image", label: tr("Image") },
+            { value: "link", label: tr("Ajouter par lien") },
           ]}
         />
 
@@ -70,18 +70,18 @@ export function SearchView({ initialUrl, initialTab }: { initialUrl?: string; in
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Ex. : veste courte beige"
-                aria-label="Article recherché"
+                placeholder={tr("Ex. : veste courte beige")}
+                aria-label={tr("Article recherché")}
                 className="h-12 min-w-0 flex-1 rounded-full border border-linen bg-ivory px-5 text-[15px] outline-none placeholder:text-taupe focus:border-mocha"
               />
-              <Button type="submit" className="size-12 shrink-0 !px-0" aria-label="Chercher" disabled={!query.trim()}>
+              <Button type="submit" className="size-12 shrink-0 !px-0" aria-label={tr("Chercher")} disabled={!query.trim()}>
                 <Search className="size-4" />
               </Button>
             </form>
 
             {!submitted && (
               <div className="flex flex-wrap gap-2">
-                {[...(history?.queries ?? []), ...EXAMPLES.filter((e) => !history?.queries.includes(e))].slice(0, 8).map((q) => (
+                {[...(history?.queries ?? []), ...EXAMPLES.map((e) => tr(e)).filter((e) => !history?.queries.includes(e))].slice(0, 8).map((q) => (
                   <button key={q} type="button" onClick={() => run(q)} className="rounded-full border border-linen bg-ivory px-3 py-1.5 text-[13px] text-mocha">
                     {q}
                   </button>
@@ -92,7 +92,7 @@ export function SearchView({ initialUrl, initialTab }: { initialUrl?: string; in
             {submitted && (
               <section className="space-y-2" data-testid="shops">
                 <p className="text-sm text-muted">
-                  Voir « <b className="text-ink">{submitted}</b> » chez :
+                  {tr("Voir «")}{" "}<b className="text-ink">{submitted}</b>{" "}{tr("» chez :")}
                 </p>
                 {SHOPS.map((s) => (
                   <a
@@ -106,16 +106,15 @@ export function SearchView({ initialUrl, initialTab }: { initialUrl?: string; in
                   >
                     <span className="flex-1">
                       <span className="block font-medium">{s.name}</span>
-                      <span className="block text-xs text-muted">{s.note}</span>
+                      <span className="block text-xs text-muted">{tr(s.note)}</span>
                     </span>
                     <ExternalLink className="size-4 text-mocha" />
                   </a>
                 ))}
                 <Card className="p-4 text-sm leading-relaxed text-muted">
-                  Les résultats (photos, prix, boutiques) s&apos;ouvrent sur le site choisi. Un article vous plaît ? Copiez son lien
-                  (ou partagez-le vers Fashion Studio sur Android), puis{" "}
+                  {tr("Les résultats (photos, prix, boutiques) s'ouvrent sur le site choisi. Un article vous plaît ? Copiez son lien (ou partagez-le vers Fashion Studio sur Android), puis")}{" "}
                   <button type="button" className="font-medium text-ink underline underline-offset-2" onClick={() => setTab("link")}>
-                    ajoutez-le par son lien
+                    {tr("ajoutez-le par son lien")}
                   </button>
                   .
                 </Card>
@@ -131,7 +130,7 @@ export function SearchView({ initialUrl, initialTab }: { initialUrl?: string; in
             <ImportPanel key={initialUrl ?? "manual"} initialUrl={initialUrl} autoFetch={Boolean(initialUrl)} />
             {history && history.links.length > 0 && (
               <section>
-                <p className="eyebrow mb-2">Liens consultés récemment</p>
+                <p className="eyebrow mb-2">{tr("Liens consultés récemment")}</p>
                 <Card className="divide-y divide-line">
                   {history.links.map((l) => (
                     <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="block px-4 py-2.5 text-sm">
@@ -147,7 +146,7 @@ export function SearchView({ initialUrl, initialTab }: { initialUrl?: string; in
 
         {history && (history.queries.length > 0 || history.links.length > 0) && (
           <button type="button" onClick={() => clearHistory()} className="mx-auto flex items-center gap-1 text-xs text-muted">
-            <X className="size-3.5" /> Effacer l&apos;historique de recherche
+            <X className="size-3.5" />{" "}{tr("Effacer l'historique de recherche")}
           </button>
         )}
       </main>

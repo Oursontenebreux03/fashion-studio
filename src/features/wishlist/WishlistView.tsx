@@ -19,8 +19,9 @@ import { cn } from "@/lib/utils";
 import { ColorPicker } from "../wardrobe/ColorPicker";
 import { deleteWish, saveWish, setPurchased, type WishFields } from "./repository";
 import { findSimilar } from "./similar";
+import { locale, tr } from "@/lib/i18n";
 
-const euro = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+const euro = (n: number) => n.toLocaleString(locale(), { style: "currency", currency: "EUR" });
 
 /** Liste d'envies, avec vérification des pièces similaires déjà possédées. */
 export function WishlistView() {
@@ -41,12 +42,12 @@ export function WishlistView() {
     <>
       <SubHeader
         backHref="/"
-        backLabel="Accueil"
-        title="Wishlist"
+        backLabel={tr("Accueil")}
+        title={tr("Wishlist")}
         action={
           <div className="flex gap-1">
-            <ButtonLink href="/recherche/" size="sm" variant="secondary" icon={<Search className="size-4" />} aria-label="Rechercher en ligne" />
-            <Button size="sm" onClick={() => setEditing("new")} icon={<Plus className="size-4" />} aria-label="Ajouter une envie" />
+            <ButtonLink href="/recherche/" size="sm" variant="secondary" icon={<Search className="size-4" />} aria-label={tr("Rechercher en ligne")} />
+            <Button size="sm" onClick={() => setEditing("new")} icon={<Plus className="size-4" />} aria-label={tr("Ajouter une envie")} />
           </div>
         }
       />
@@ -54,20 +55,20 @@ export function WishlistView() {
         {data && data.wishes.length === 0 ? (
           <EmptyState
             icon={<Gift className="size-7" strokeWidth={1.4} />}
-            title="Votre liste d'envies"
+            title={tr("Votre liste d'envies")}
             action={
               <Button onClick={() => setEditing("new")} icon={<Plus className="size-4" />}>
-                Ajouter une envie
+                {tr("Ajouter une envie")}
               </Button>
             }
           >
-            Notez les pièces qui vous font envie. Avant d&apos;acheter, l&apos;app vérifie si vous possédez déjà quelque chose de similaire.
+            {tr("Notez les pièces qui vous font envie. Avant d'acheter, l'app vérifie si vous possédez déjà quelque chose de similaire.")}
           </EmptyState>
         ) : (
           <>
             {pending.length > 0 && total > 0 && (
               <p className="text-sm text-muted">
-                {pending.length} envie{pending.length > 1 ? "s" : ""} · environ <b className="text-ink">{euro(total)}</b>
+                {tr("{0} envie{1} · environ", pending.length, pending.length > 1 ? "s" : "")}{" "}<b className="text-ink">{euro(total)}</b>
               </p>
             )}
             <div className="space-y-3" data-testid="wish-list">
@@ -77,7 +78,7 @@ export function WishlistView() {
             </div>
             {bought.length > 0 && (
               <section>
-                <p className="eyebrow mb-2">Achetés</p>
+                <p className="eyebrow mb-2">{tr("Achetés")}</p>
                 <div className="space-y-3 opacity-75">
                   {bought.map((w) => (
                     <WishCard key={w.id} wish={w} data={data!} onEdit={() => setEditing(w)} onDelete={() => setToDelete(w)} />
@@ -97,15 +98,15 @@ export function WishlistView() {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            toast.show("Envie enregistrée.");
+            toast.show(tr("Envie enregistrée."));
           }}
         />
       )}
 
       <ConfirmSheet
         open={toDelete !== null}
-        title="Supprimer cette envie ?"
-        confirmLabel="Supprimer"
+        title={tr("Supprimer cette envie ?")}
+        confirmLabel={tr("Supprimer")}
         danger
         onCancel={() => setToDelete(null)}
         onConfirm={async () => {
@@ -113,7 +114,7 @@ export function WishlistView() {
           setToDelete(null);
         }}
       >
-        « {toDelete?.name} » sera retirée de votre wishlist.
+        {tr("« {0} » sera retirée de votre wishlist.", toDelete?.name)}
       </ConfirmSheet>
     </>
   );
@@ -141,7 +142,7 @@ function WishCard({ wish, data, onEdit, onDelete }: { wish: WishlistItem; data: 
         </div>
         <div className="min-w-0 flex-1">
           <p className={cn("truncate font-medium", wish.purchased && "line-through")}>{wish.name}</p>
-          <p className="truncate text-xs text-muted">{[wish.brand, category?.name, wish.price !== undefined ? euro(wish.price) : null].filter(Boolean).join(" · ")}</p>
+          <p className="truncate text-xs text-muted">{[wish.brand, tr(category?.name), wish.price !== undefined ? euro(wish.price) : null].filter(Boolean).join(" · ")}</p>
           {host && (
             <a href={wish.link} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs text-mocha">
               {host} <ExternalLink className="size-3" />
@@ -159,8 +160,8 @@ function WishCard({ wish, data, onEdit, onDelete }: { wish: WishlistItem; data: 
           data-testid="wish-similar"
         >
           {similar.length
-            ? `Vous avez déjà ${similar.length} pièce${similar.length > 1 ? "s" : ""} similaire${similar.length > 1 ? "s" : ""} — voir`
-            : "Rien de similaire dans votre dressing"}
+            ? tr("Vous avez déjà {0} pièce{1} similaire{2} — voir", similar.length, similar.length > 1 ? "s" : "", similar.length > 1 ? "s" : "")
+            : tr("Rien de similaire dans votre dressing")}
         </button>
       )}
       {showSimilar && similar.length > 0 && (
@@ -179,15 +180,15 @@ function WishCard({ wish, data, onEdit, onDelete }: { wish: WishlistItem; data: 
       <div className="mt-3 flex flex-wrap gap-2">
         {wish.purchased ? (
           <Button size="sm" variant="ghost" icon={<Undo2 className="size-4" />} onClick={() => setPurchased(wish.id, false)}>
-            Remettre en envie
+            {tr("Remettre en envie")}
           </Button>
         ) : (
           <ButtonLink size="sm" variant="blush" href={`/dressing/nouveau/?depuis=${wish.id}`} icon={<ShoppingBag className="size-4" />}>
-            Acheté : ajouter au dressing
+            {tr("Acheté : ajouter au dressing")}
           </ButtonLink>
         )}
-        <Button size="sm" variant="ghost" aria-label={`Modifier ${wish.name}`} icon={<Pencil className="size-4" />} onClick={onEdit} />
-        <Button size="sm" variant="ghost" aria-label={`Supprimer ${wish.name}`} icon={<Trash2 className="size-4" />} onClick={onDelete} />
+        <Button size="sm" variant="ghost" aria-label={tr("Modifier {0}", wish.name)} icon={<Pencil className="size-4" />} onClick={onEdit} />
+        <Button size="sm" variant="ghost" aria-label={tr("Supprimer {0}", wish.name)} icon={<Trash2 className="size-4" />} onClick={onDelete} />
       </div>
     </Card>
   );
@@ -211,15 +212,15 @@ function WishSheet({ wish, data, onClose, onSaved }: { wish: WishlistItem | null
   const similar = useMemo(() => (fields.name || fields.categoryId ? findSimilar(fields, data.items, data.categories) : []), [fields, data]);
 
   const save = async () => {
-    if (!fields.name.trim()) return setError("Donnez un nom à l'article.");
+    if (!fields.name.trim()) return setError(tr("Donnez un nom à l'article."));
     const price = priceText.trim() ? Number(priceText.replace(",", ".").replace(/\s/g, "")) : undefined;
-    if (price !== undefined && (!Number.isFinite(price) || price < 0)) return setError("Le prix n'est pas valide.");
+    if (price !== undefined && (!Number.isFinite(price) || price < 0)) return setError(tr("Le prix n'est pas valide."));
     await saveWish(wish?.id ?? null, { ...fields, price }, image);
     onSaved();
   };
 
   return (
-    <BottomSheet open onClose={onClose} title={wish ? "Modifier l'envie" : "Nouvelle envie"}>
+    <BottomSheet open onClose={onClose} title={wish ? tr("Modifier l'envie") : tr("Nouvelle envie")}>
       <form
         className="-mx-5 max-h-[66dvh] space-y-5 overflow-y-auto px-5 pb-1"
         onSubmit={(e) => {
@@ -240,12 +241,12 @@ function WishSheet({ wish, data, onClose, onSaved }: { wish: WishlistItem | null
             try {
               setImage(await prepareOriginal(f));
             } catch {
-              setError("Photo illisible.");
+              setError(tr("Photo illisible."));
             }
           }}
         />
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => fileRef.current?.click()} className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-linen bg-ivory text-mocha" aria-label="Photo de l'article">
+          <button type="button" onClick={() => fileRef.current?.click()} className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-linen bg-ivory text-mocha" aria-label={tr("Photo de l'article")}>
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element -- image locale (Blob)
               <img src={preview} alt="" className="size-full object-cover" />
@@ -253,41 +254,41 @@ function WishSheet({ wish, data, onClose, onSaved }: { wish: WishlistItem | null
               <ImagePlus className="size-6" strokeWidth={1.4} />
             )}
           </button>
-          <p className="text-xs leading-relaxed text-muted">Photo facultative : capture d&apos;écran de la boutique, photo en magasin…</p>
+          <p className="text-xs leading-relaxed text-muted">{tr("Photo facultative : capture d'écran de la boutique, photo en magasin…")}</p>
         </div>
-        <Field label="Nom" htmlFor="wish-name">
-          <TextInput id="wish-name" value={fields.name} onChange={(e) => setFields({ ...fields, name: e.target.value })} maxLength={60} placeholder="Trench beige, mocassins…" />
+        <Field label={tr("Nom")} htmlFor="wish-name">
+          <TextInput id="wish-name" value={fields.name} onChange={(e) => setFields({ ...fields, name: e.target.value })} maxLength={60} placeholder={tr("Trench beige, mocassins…")} />
         </Field>
-        <Field label="Catégorie">
+        <Field label={tr("Catégorie")}>
           <div className="flex flex-wrap gap-2">
             {data.categories.map((c) => (
               <ChoiceChip key={c.id} selected={fields.categoryId === c.id} onClick={() => setFields({ ...fields, categoryId: fields.categoryId === c.id ? undefined : c.id })}>
-                {c.name}
+                {tr(c.name)}
               </ChoiceChip>
             ))}
           </div>
         </Field>
-        <Field label="Couleur">
-          <ColorPicker label="Couleur de l'envie" value={fields.color ? [fields.color] : []} onToggle={(id) => setFields({ ...fields, color: fields.color === id ? undefined : id })} />
+        <Field label={tr("Couleur")}>
+          <ColorPicker label={tr("Couleur de l'envie")} value={fields.color ? [fields.color] : []} onToggle={(id) => setFields({ ...fields, color: fields.color === id ? undefined : id })} />
         </Field>
 
         {similar.length > 0 && (
           <div className="rounded-2xl bg-blush/50 px-4 py-3 text-sm" data-testid="wish-form-similar">
-            <p className="font-medium">Déjà dans votre dressing :</p>
+            <p className="font-medium">{tr("Déjà dans votre dressing :")}</p>
             <p className="text-muted">{similar.map((s) => s.item.name).join(", ")}</p>
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Prix indicatif (€)" htmlFor="wish-price">
+          <Field label={tr("Prix indicatif (€)")} htmlFor="wish-price">
             <TextInput id="wish-price" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} />
           </Field>
-          <Field label="Lien" htmlFor="wish-link">
-            <TextInput id="wish-link" inputMode="url" value={fields.link ?? ""} onChange={(e) => setFields({ ...fields, link: e.target.value })} placeholder="boutique.fr/…" />
+          <Field label={tr("Lien")} htmlFor="wish-link">
+            <TextInput id="wish-link" inputMode="url" value={fields.link ?? ""} onChange={(e) => setFields({ ...fields, link: e.target.value })} placeholder={tr("boutique.fr/…")} />
           </Field>
         </div>
-        <Field label="Notes" htmlFor="wish-notes">
-          <TextArea id="wish-notes" value={fields.notes ?? ""} onChange={(e) => setFields({ ...fields, notes: e.target.value })} maxLength={300} placeholder="Taille, attendre les soldes…" />
+        <Field label={tr("Notes")} htmlFor="wish-notes">
+          <TextArea id="wish-notes" value={fields.notes ?? ""} onChange={(e) => setFields({ ...fields, notes: e.target.value })} maxLength={300} placeholder={tr("Taille, attendre les soldes…")} />
         </Field>
         {error && (
           <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
@@ -295,7 +296,7 @@ function WishSheet({ wish, data, onClose, onSaved }: { wish: WishlistItem | null
           </p>
         )}
         <Button type="submit" className="w-full">
-          Enregistrer
+          {tr("Enregistrer")}
         </Button>
       </form>
     </BottomSheet>

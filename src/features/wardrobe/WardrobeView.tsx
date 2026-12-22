@@ -17,6 +17,7 @@ import { ColorPicker } from "./ColorPicker";
 import { applyFilters, countAdvanced, DEFAULT_FILTERS, loadFilters, saveFilters, type SortKey, type WardrobeFilters } from "./filters";
 import { ItemCard } from "./ItemCard";
 import { SEASONS, STYLES } from "./vocabulary";
+import { tr } from "@/lib/i18n";
 
 const SORTS: Array<{ id: SortKey; label: string }> = [
   { id: "recent", label: "Récents" },
@@ -59,11 +60,11 @@ export function WardrobeView() {
   return (
     <PageTransition>
       <PageHeader
-        eyebrow={items ? `${items.length} pièce${items.length > 1 ? "s" : ""}` : " "}
-        title="Mon dressing"
+        eyebrow={items ? tr("{0} pièce{1}", items.length, items.length > 1 ? "s" : "") : " "}
+        title={tr("Mon dressing")}
         action={
-          <ButtonLink href="/dressing/nouveau/" size="sm" icon={<Plus className="size-4" />} aria-label="Ajouter un vêtement">
-            Ajouter
+          <ButtonLink href="/dressing/nouveau/" size="sm" icon={<Plus className="size-4" />} aria-label={tr("Ajouter un vêtement")}>
+            {tr("Ajouter")}
           </ButtonLink>
         }
       />
@@ -71,19 +72,19 @@ export function WardrobeView() {
       {items && items.length === 0 ? (
         <EmptyState
           icon={<Shirt className="size-7" strokeWidth={1.4} />}
-          title="Commencez votre dressing"
+          title={tr("Commencez votre dressing")}
           action={
             <div className="flex flex-col items-center gap-3">
               <ButtonLink href="/dressing/nouveau/" icon={<Plus className="size-4" />}>
-                Ajouter un premier vêtement
+                {tr("Ajouter un premier vêtement")}
               </ButtonLink>
               <Link href="/dressing/categories/" className="text-xs font-medium text-mocha underline-offset-4 hover:underline">
-                Personnaliser les catégories
+                {tr("Personnaliser les catégories")}
               </Link>
             </div>
           }
         >
-          Photographiez vos vêtements un par un : ils seront enregistrés uniquement sur ce téléphone.
+          {tr("Photographiez vos vêtements un par un : ils seront enregistrés uniquement sur ce téléphone.")}
         </EmptyState>
       ) : (
         <>
@@ -95,15 +96,15 @@ export function WardrobeView() {
                 type="search"
                 value={filters.query}
                 onChange={(e) => update({ query: e.target.value })}
-                placeholder="Rechercher un nom, une marque…"
-                aria-label="Rechercher"
+                placeholder={tr("Rechercher un nom, une marque…")}
+                aria-label={tr("Rechercher")}
                 className="h-11 w-full rounded-full border border-linen bg-ivory pr-4 pl-10 text-sm outline-none placeholder:text-taupe focus:border-mocha"
               />
             </label>
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
-              aria-label="Filtres"
+              aria-label={tr("Filtres")}
               className={cn(
                 "relative grid size-11 shrink-0 place-items-center rounded-full border transition-colors",
                 advanced ? "border-ink bg-ink text-ivory" : "border-linen bg-ivory text-mocha",
@@ -119,17 +120,17 @@ export function WardrobeView() {
           </div>
 
           {/* Catégories */}
-          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-5 pb-1" role="tablist" aria-label="Catégories">
+          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-5 pb-1" role="tablist" aria-label={tr("Catégories")}>
             <ChoiceChip selected={!filters.categoryId} onClick={() => update({ categoryId: null, subcategory: null })}>
-              Tout
+              {tr("Tout")}
             </ChoiceChip>
             {categories?.map((c) => (
               <ChoiceChip key={c.id} selected={filters.categoryId === c.id} onClick={() => update({ categoryId: filters.categoryId === c.id ? null : c.id, subcategory: null })}>
-                {c.name}
+                {tr(c.name)}
                 <span className="opacity-60">{counts.get(c.id) ?? 0}</span>
               </ChoiceChip>
             ))}
-            <Link href="/dressing/categories/" aria-label="Gérer les catégories" className="grid size-9 shrink-0 place-items-center rounded-full border border-dashed border-linen text-mocha">
+            <Link href="/dressing/categories/" aria-label={tr("Gérer les catégories")} className="grid size-9 shrink-0 place-items-center rounded-full border border-dashed border-linen text-mocha">
               <Settings2 className="size-4" strokeWidth={1.6} />
             </Link>
           </div>
@@ -147,25 +148,25 @@ export function WardrobeView() {
                     filters.subcategory === s ? "bg-blush text-ink" : "text-mocha hover:bg-sand/60",
                   )}
                 >
-                  {s}
+                  {tr(s)}
                 </button>
               ))}
             </div>
           )}
 
           {/* Galerie */}
-          <section className="mt-4 px-5" aria-label="Vêtements">
+          <section className="mt-4 px-5" aria-label={tr("Vêtements")}>
             {visible && visible.length === 0 ? (
               <EmptyState
                 icon={<Search className="size-6" strokeWidth={1.5} />}
-                title="Aucun résultat"
+                title={tr("Aucun résultat")}
                 action={
                   <Button variant="secondary" size="sm" onClick={() => update({ ...DEFAULT_FILTERS, sort: filters.sort })}>
-                    Effacer les filtres
+                    {tr("Effacer les filtres")}
                   </Button>
                 }
               >
-                Aucun vêtement ne correspond à ces critères.
+                {tr("Aucun vêtement ne correspond à ces critères.")}
               </EmptyState>
             ) : (
               <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3" data-testid="item-grid">
@@ -177,44 +178,44 @@ export function WardrobeView() {
         </>
       )}
 
-      <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Filtres">
+      <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={tr("Filtres")}>
         <div className="-mx-5 max-h-[62dvh] space-y-6 overflow-y-auto px-5 pb-2">
           <div>
-            <p className="eyebrow mb-2">Trier par</p>
+            <p className="eyebrow mb-2">{tr("Trier par")}</p>
             <div className="flex flex-wrap gap-2">
               {SORTS.map((s) => (
                 <ChoiceChip key={s.id} selected={filters.sort === s.id} onClick={() => update({ sort: s.id })}>
-                  {s.label}
+                  {tr(s.label)}
                 </ChoiceChip>
               ))}
             </div>
           </div>
           <div>
-            <p className="eyebrow mb-2">Favoris</p>
+            <p className="eyebrow mb-2">{tr("Favoris")}</p>
             <ChoiceChip selected={filters.favoritesOnly} onClick={() => update({ favoritesOnly: !filters.favoritesOnly })}>
-              Uniquement mes favoris
+              {tr("Uniquement mes favoris")}
             </ChoiceChip>
           </div>
           <div>
-            <p className="eyebrow mb-3">Couleurs</p>
-            <ColorPicker label="Filtrer par couleur" value={filters.colors} onToggle={(id) => update({ colors: toggle(filters.colors, id) })} />
+            <p className="eyebrow mb-3">{tr("Couleurs")}</p>
+            <ColorPicker label={tr("Filtrer par couleur")} value={filters.colors} onToggle={(id) => update({ colors: toggle(filters.colors, id) })} />
           </div>
           <div>
-            <p className="eyebrow mb-2">Saisons</p>
+            <p className="eyebrow mb-2">{tr("Saisons")}</p>
             <div className="flex flex-wrap gap-2">
               {SEASONS.map((s) => (
                 <ChoiceChip key={s.id} selected={filters.seasons.includes(s.id)} onClick={() => update({ seasons: toggle<Season>(filters.seasons, s.id) })}>
-                  {s.label}
+                  {tr(s.label)}
                 </ChoiceChip>
               ))}
             </div>
           </div>
           <div>
-            <p className="eyebrow mb-2">Styles</p>
+            <p className="eyebrow mb-2">{tr("Styles")}</p>
             <div className="flex flex-wrap gap-2">
               {STYLES.map((s) => (
                 <ChoiceChip key={s} selected={filters.styles.includes(s)} onClick={() => update({ styles: toggle(filters.styles, s) })}>
-                  {s}
+                  {tr(s)}
                 </ChoiceChip>
               ))}
             </div>
@@ -227,10 +228,10 @@ export function WardrobeView() {
             onClick={() => update({ colors: [], seasons: [], styles: [], favoritesOnly: false, subcategory: null })}
             icon={<X className="size-4" />}
           >
-            Réinitialiser
+            {tr("Réinitialiser")}
           </Button>
           <Button className="flex-1" onClick={() => setSheetOpen(false)}>
-            Voir {visible?.length ?? 0} pièce{(visible?.length ?? 0) > 1 ? "s" : ""}
+            {tr("Voir {0} pièce{1}", visible?.length ?? 0, (visible?.length ?? 0) > 1 ? "s" : "")}
           </Button>
         </div>
       </BottomSheet>

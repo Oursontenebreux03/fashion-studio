@@ -16,6 +16,7 @@ import { ColorDot, ColorPicker } from "../wardrobe/ColorPicker";
 import { STYLES } from "../wardrobe/vocabulary";
 import { resetLearning, updatePreferences, type StyleDNA } from "./dna";
 import { useStyleDNA } from "./useStyleDNA";
+import { tr } from "@/lib/i18n";
 
 const top = (rec: Record<string, number>, n: number) =>
   Object.entries(rec)
@@ -48,7 +49,7 @@ export function StyleDnaView() {
   const set = (patch: Partial<StyleDNA>) => updatePreferences(patch);
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-  if (!dna) return <SubHeader backHref="/profil/" backLabel="Profil" title="Style DNA" />;
+  if (!dna) return <SubHeader backHref="/profil/" backLabel={tr("Profil")} title={tr("Style DNA")} />;
 
   const learnedColors = top(dna.learned.colors, 5);
   const learnedStyles = top(dna.learned.styles, 5);
@@ -62,17 +63,17 @@ export function StyleDnaView() {
 
   return (
     <>
-      <SubHeader backHref="/profil/" backLabel="Profil" title="Style DNA" />
+      <SubHeader backHref="/profil/" backLabel={tr("Profil")} title={tr("Style DNA")} />
       <main className="page-in mx-auto max-w-lg space-y-8 px-5 pt-5 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
         {/* Signature */}
         <Card className="relative overflow-hidden p-5" data-testid="dna-summary">
           <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-blush/50" />
           <div className="relative">
             <p className="eyebrow flex items-center gap-1.5">
-              <Dna className="size-3.5" /> Votre signature
+              <Dna className="size-3.5" />{" "}{tr("Votre signature")}
             </p>
             <h1 className="font-display mt-1 text-[1.9rem] leading-tight">
-              {signatureStyles.length ? signatureStyles.join(" · ") : "À découvrir"}
+              {signatureStyles.length ? signatureStyles.map((s) => tr(s)).join(" · ") : tr("À découvrir")}
             </h1>
             {signatureColors.length > 0 ? (
               <div className="mt-3 flex gap-1.5">
@@ -82,42 +83,42 @@ export function StyleDnaView() {
               </div>
             ) : (
               <p className="mt-2 text-sm text-muted">
-                Indiquez vos goûts ci-dessous, puis aimez, enregistrez et portez des tenues : votre profil se dessinera tout seul.
+                {tr("Indiquez vos goûts ci-dessous, puis aimez, enregistrez et portez des tenues : votre profil se dessinera tout seul.")}
               </p>
             )}
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <Counter value={dna.feedback.likes} label="J'aime" />
-              <Counter value={dna.feedback.saves + dna.feedback.favorites} label="Gardées" />
-              <Counter value={dna.feedback.wears} label="Portées" />
+              <Counter value={dna.feedback.likes} label={tr("J'aime")} />
+              <Counter value={dna.feedback.saves + dna.feedback.favorites} label={tr("Gardées")} />
+              <Counter value={dna.feedback.wears} label={tr("Portées")} />
             </div>
           </div>
         </Card>
 
         {/* Préférences déclarées */}
         <section>
-          <SectionTitle eyebrow="Ce que vous aimez" title="Mes préférences" />
+          <SectionTitle eyebrow={tr("Ce que vous aimez")} title={tr("Mes préférences")} />
           <div className="space-y-6">
             <div>
-              <p className="eyebrow mb-3">Couleurs préférées</p>
+              <p className="eyebrow mb-3">{tr("Couleurs préférées")}</p>
               <ColorPicker
-                label="Couleurs préférées"
+                label={tr("Couleurs préférées")}
                 value={dna.favoriteColors}
                 disabledIds={dna.avoidedColors}
                 onToggle={(id) => set({ favoriteColors: toggle(dna.favoriteColors, id) })}
               />
             </div>
             <div>
-              <p className="eyebrow mb-3">Couleurs à éviter</p>
+              <p className="eyebrow mb-3">{tr("Couleurs à éviter")}</p>
               <ColorPicker
-                label="Couleurs à éviter"
+                label={tr("Couleurs à éviter")}
                 value={dna.avoidedColors}
                 disabledIds={dna.favoriteColors}
                 onToggle={(id) => set({ avoidedColors: toggle(dna.avoidedColors, id) })}
               />
             </div>
             <div>
-              <p className="eyebrow mb-2">Styles préférés</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Styles préférés">
+              <p className="eyebrow mb-2">{tr("Styles préférés")}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Styles préférés")}>
                 {STYLES.map((s) => (
                   <ChoiceChip
                     key={s}
@@ -126,14 +127,14 @@ export function StyleDnaView() {
                     onClick={() => set({ favoriteStyles: toggle(dna.favoriteStyles, s) })}
                     className="disabled:opacity-30"
                   >
-                    {s}
+                    {tr(s)}
                   </ChoiceChip>
                 ))}
               </div>
             </div>
             <div>
-              <p className="eyebrow mb-2">Styles à éviter</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Styles à éviter">
+              <p className="eyebrow mb-2">{tr("Styles à éviter")}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Styles à éviter")}>
                 {STYLES.map((s) => (
                   <ChoiceChip
                     key={s}
@@ -142,15 +143,15 @@ export function StyleDnaView() {
                     onClick={() => set({ avoidedStyles: toggle(dna.avoidedStyles, s) })}
                     className="disabled:opacity-30"
                   >
-                    {s}
+                    {tr(s)}
                   </ChoiceChip>
                 ))}
               </div>
             </div>
             <Card className="px-4">
               <ToggleRow
-                label="Le confort d'abord"
-                detail="Écarte les talons hauts, favorise les chaussures plates."
+                label={tr("Le confort d'abord")}
+                detail={tr("Écarte les talons hauts, favorise les chaussures plates.")}
                 icon={<Footprints />}
                 checked={dna.comfortFirst}
                 onChange={(v) => set({ comfortFirst: v })}
@@ -161,33 +162,32 @@ export function StyleDnaView() {
 
         {/* Appris */}
         <section>
-          <SectionTitle eyebrow="Appris sur ce téléphone" title="Vos tendances" />
+          <SectionTitle eyebrow={tr("Appris sur ce téléphone")} title={tr("Vos tendances")} />
           {learnedColors.length === 0 && learnedStyles.length === 0 ? (
             <Card className="p-4 text-sm leading-relaxed text-muted">
-              Rien d&apos;appris pour l&apos;instant. Chaque « J&apos;aime », tenue enregistrée, portée ou favorite affine vos
-              suggestions ; « Pas mon style » les écarte.
+              {tr("Rien d'appris pour l'instant. Chaque « J'aime », tenue enregistrée, portée ou favorite affine vos suggestions ; « Pas mon style » les écarte.")}
             </Card>
           ) : (
             <Card className="space-y-4 p-4" data-testid="dna-learned">
               {learnedColors.length > 0 && (
                 <div>
-                  <p className="eyebrow mb-2">Couleurs</p>
+                  <p className="eyebrow mb-2">{tr("Couleurs")}</p>
                   {learnedColors.map(([c, v]) => (
-                    <Bar key={c} label={getColor(c)?.name ?? c} ratio={v / maxColor} dot={c} />
+                    <Bar key={c} label={tr(getColor(c)?.name) ?? c} ratio={v / maxColor} dot={c} />
                   ))}
                 </div>
               )}
               {learnedStyles.length > 0 && (
                 <div>
-                  <p className="eyebrow mb-2">Styles</p>
+                  <p className="eyebrow mb-2">{tr("Styles")}</p>
                   {learnedStyles.map(([s, v]) => (
-                    <Bar key={s} label={s} ratio={v / maxStyle} />
+                    <Bar key={s} label={tr(s)} ratio={v / maxStyle} />
                   ))}
                 </div>
               )}
               {pairs.length > 0 && (
                 <div>
-                  <p className="eyebrow mb-2">Associations appréciées</p>
+                  <p className="eyebrow mb-2">{tr("Associations appréciées")}</p>
                   <ul className="space-y-1 text-sm">
                     {pairs.map((p) => (
                       <li key={p.names.join("+")} className="flex items-center gap-2">
@@ -204,10 +204,10 @@ export function StyleDnaView() {
         {/* Dressing */}
         {wardrobe && wardrobe.count > 0 && (
           <section>
-            <SectionTitle eyebrow="Votre dressing" title="Pièces phares & oubliées" />
+            <SectionTitle eyebrow={tr("Votre dressing")} title={tr("Pièces phares & oubliées")} />
             <Card className="divide-y divide-line text-sm">
               <div className="p-4">
-                <p className="eyebrow mb-2">Les plus portées</p>
+                <p className="eyebrow mb-2">{tr("Les plus portées")}</p>
                 {wardrobe.mostWorn.length ? (
                   <ul className="space-y-1">
                     {wardrobe.mostWorn.map((i) => (
@@ -220,24 +220,24 @@ export function StyleDnaView() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-muted">Aucune pièce notée comme portée pour l&apos;instant.</p>
+                  <p className="text-muted">{tr("Aucune pièce notée comme portée pour l'instant.")}</p>
                 )}
               </div>
               <div className="p-4" data-testid="forgotten">
-                <p className="eyebrow mb-2">À redécouvrir</p>
+                <p className="eyebrow mb-2">{tr("À redécouvrir")}</p>
                 {wardrobe.forgotten.length ? (
                   <ul className="space-y-2">
                     {wardrobe.forgotten.map((i) => (
                       <li key={i.id} className="flex items-center justify-between gap-3">
                         <span className="truncate">{i.name}</span>
                         <Link href={`/generateur/?autour=${i.id}`} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-mocha">
-                          <WandSparkles className="size-3.5" /> Créer une tenue
+                          <WandSparkles className="size-3.5" />{" "}{tr("Créer une tenue")}
                         </Link>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-muted">Toutes vos pièces sont portées régulièrement.</p>
+                  <p className="text-muted">{tr("Toutes vos pièces sont portées régulièrement.")}</p>
                 )}
               </div>
             </Card>
@@ -247,28 +247,26 @@ export function StyleDnaView() {
         <div className="space-y-3">
           <p className="flex gap-2 text-xs leading-relaxed text-muted">
             <Sparkles className="mt-0.5 size-3.5 shrink-0" />
-            Votre Style DNA reste sur ce téléphone et fait partie de vos sauvegardes. Les points appris s&apos;estompent doucement
-            avec le temps pour suivre l&apos;évolution de vos goûts.
+            {tr("Votre Style DNA reste sur ce téléphone et fait partie de vos sauvegardes. Les points appris s'estompent doucement avec le temps pour suivre l'évolution de vos goûts.")}
           </p>
           <Button variant="ghost" className="w-full" icon={<RotateCcw className="size-4" />} onClick={() => setConfirmReset(true)}>
-            Réinitialiser l&apos;apprentissage
+            {tr("Réinitialiser l'apprentissage")}
           </Button>
         </div>
       </main>
 
       <ConfirmSheet
         open={confirmReset}
-        title="Réinitialiser l'apprentissage ?"
-        confirmLabel="Réinitialiser"
+        title={tr("Réinitialiser l'apprentissage ?")}
+        confirmLabel={tr("Réinitialiser")}
         onCancel={() => setConfirmReset(false)}
         onConfirm={async () => {
           await resetLearning();
           setConfirmReset(false);
-          toast.show("Apprentissage remis à zéro. Vos préférences sont conservées.");
+          toast.show(tr("Apprentissage remis à zéro. Vos préférences sont conservées."));
         }}
       >
-        Ce que l&apos;app a appris de vos réactions sera effacé. Vos préférences déclarées (couleurs, styles, confort) sont
-        conservées.
+        {tr("Ce que l'app a appris de vos réactions sera effacé. Vos préférences déclarées (couleurs, styles, confort) sont conservées.")}
       </ConfirmSheet>
     </>
   );

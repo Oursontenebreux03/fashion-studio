@@ -1,4 +1,5 @@
 import type { Season, WardrobeItem } from "@/lib/db";
+import { tr } from "@/lib/i18n";
 
 export type SortKey = "recent" | "name" | "most-worn" | "least-worn";
 
@@ -45,7 +46,7 @@ export function applyFilters(items: WardrobeItem[], f: WardrobeFilters): Wardrob
     if (f.seasons.length && !f.seasons.some((s) => it.seasons.includes(s))) return false;
     if (f.styles.length && !f.styles.some((s) => it.styles.includes(s))) return false;
     if (q) {
-      const hay = normalize([it.name, it.brand, it.material, it.subcategory, it.notes].filter(Boolean).join(" "));
+      const hay = normalize([it.name, it.brand, it.material, tr(it.material), it.subcategory, tr(it.subcategory), it.notes].filter(Boolean).join(" "));
       if (!hay.includes(q)) return false;
     }
     return true;

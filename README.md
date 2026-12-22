@@ -12,6 +12,7 @@ données stockées uniquement sur l'appareil. Budget supplémentaire : **0 €**
 | `npm run build` | Version de production dans `out/` + service worker hors ligne |
 | `npm run preview` | Sert `out/` sur http://localhost:4173 |
 | `npm run test:offline` | Tests automatiques en mode avion (après `build`) |
+| `npm run check:i18n` | Signale les textes sans traduction anglaise |
 | `npm run icons` | Régénère les icônes depuis le logo |
 | `npm run lint` / `npm run typecheck` | Vérifications du code |
 
@@ -19,7 +20,8 @@ Tester sur téléphone : voir [docs/TESTER-SUR-TELEPHONE.md](docs/TESTER-SUR-TEL
 
 ## Fonctionnalités disponibles
 
-**Phase 1 — Fondations :** PWA installable, hors ligne complet, base locale, navigation, profil.
+**Phase 1 — Fondations :** PWA installable, hors ligne complet, base locale, navigation, profil,
+français et anglais (langue du téléphone au premier lancement, réglage « Langue » dans Profil).
 
 **Phase 2 — Dressing :**
 - ajout par appareil photo, galerie ou fichier ; photos compressées (1600 px) et miniatures ;
@@ -162,6 +164,7 @@ src/
   hooks/          état en ligne, profil, installation, date côté client
   lib/
     db/           IndexedDB (Dexie) : schéma versionné, types, réglages
+    i18n/         français / anglais : `tr()`, dictionnaire, mots anglais compris par les règles
     pwa/          enregistrement du service worker et mises à jour
     storage.ts    stockage persistant
 scripts/
@@ -180,6 +183,9 @@ tests/            tests Playwright hors ligne
   versionnées, sans jamais effacer de données.
 - **Mises à jour facultatives :** une nouvelle version s'installe en arrière-plan et n'est activée
   qu'après « Mettre à jour ».
+- **Deux langues, une seule source :** les textes sont écrits en français dans le code, `tr("Ajouter")`, et traduits par
+  `src/lib/i18n/en.ts`. Les données enregistrées (types, styles, couleurs) restent en français ; seul leur affichage est
+  traduit. Ce que l'utilisatrice a saisi n'est jamais traduit.
 - **Aucun service payant, aucune clé API, aucun compte.**
 
 ### Correctifs propres à Next.js 16 (export statique)

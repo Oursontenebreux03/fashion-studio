@@ -6,6 +6,7 @@
  */
 import { exportCutout } from "./cutout";
 import { context2d, drawScaled, loadImage, MAX_CUTOUT_EXPORT, prepareOriginal, type EncodedImage } from "./process";
+import { tr } from "@/lib/i18n";
 
 export type IncomingImage = { kind: "cutout" | "photo"; image: EncodedImage };
 
@@ -43,7 +44,7 @@ async function toCutoutPng(file: Blob): Promise<EncodedImage | null> {
   const before = opacity(data);
   const after = opacity(context2d(check).getImageData(0, 0, check.width, check.height).data);
   if (png.blob.type !== "image/png" || Math.abs(after - before) > before * 0.001) {
-    throw new Error("La transparence n'a pas pu être conservée. Le vêtement n'a pas été ajouté.");
+    throw new Error(tr("La transparence n'a pas pu être conservée. Le vêtement n'a pas été ajouté."));
   }
   return png;
 }

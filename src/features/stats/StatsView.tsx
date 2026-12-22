@@ -14,9 +14,10 @@ import { cn } from "@/lib/utils";
 import { ColorDot } from "../wardrobe/ColorPicker";
 import { seasonLabel } from "../wardrobe/vocabulary";
 import { computeStats } from "./compute";
+import { locale, tr } from "@/lib/i18n";
 
-const euro = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: n < 10 ? 2 : 0 });
-const dateFr = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+const euro = (n: number) => n.toLocaleString(locale(), { style: "currency", currency: "EUR", maximumFractionDigits: n < 10 ? 2 : 0 });
+const dateFr = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 /** Statistiques du dressing, calculées sur le téléphone. */
 export function StatsView() {
@@ -30,17 +31,17 @@ export function StatsView() {
   if (stats && stats.total === 0) {
     return (
       <>
-        <SubHeader backHref="/" backLabel="Accueil" title="Statistiques" />
+        <SubHeader backHref="/" backLabel={tr("Accueil")} title={tr("Statistiques")} />
         <EmptyState
           icon={<ChartPie className="size-7" strokeWidth={1.4} />}
-          title="Pas encore de statistiques"
+          title={tr("Pas encore de statistiques")}
           action={
             <ButtonLink href="/dressing/nouveau/" icon={<Plus className="size-4" />}>
-              Ajouter un vêtement
+              {tr("Ajouter un vêtement")}
             </ButtonLink>
           }
         >
-          Les statistiques apparaîtront dès que votre dressing contiendra des pièces.
+          {tr("Les statistiques apparaîtront dès que votre dressing contiendra des pièces.")}
         </EmptyState>
       </>
     );
@@ -54,36 +55,36 @@ export function StatsView() {
 
   return (
     <>
-      <SubHeader backHref="/" backLabel="Accueil" title="Statistiques" />
+      <SubHeader backHref="/" backLabel={tr("Accueil")} title={tr("Statistiques")} />
       <main className="page-in mx-auto max-w-lg space-y-8 px-5 pt-5 pb-[calc(var(--nav-height)+var(--safe-bottom)+32px)]">
         {stats && (
           <>
             {/* Chiffres clés */}
             <div className="grid grid-cols-2 gap-3" data-testid="stat-tiles">
-              <Tile value={String(stats.total)} label="Pièces" />
-              <Tile value={String(stats.outfits)} label="Tenues enregistrées" />
-              <Tile value={String(stats.wearsThisMonth)} label="Jours habillés ce mois-ci" />
-              <Tile value={stats.pricedCount ? euro(stats.totalValue) : "—"} label={stats.pricedCount ? `Valeur (${stats.pricedCount} prix saisis)` : "Valeur : aucun prix saisi"} />
+              <Tile value={String(stats.total)} label={tr("Pièces")} />
+              <Tile value={String(stats.outfits)} label={tr("Tenues enregistrées")} />
+              <Tile value={String(stats.wearsThisMonth)} label={tr("Jours habillés ce mois-ci")} />
+              <Tile value={stats.pricedCount ? euro(stats.totalValue) : "—"} label={stats.pricedCount ? tr("Valeur ({0} prix saisis)", stats.pricedCount) : tr("Valeur : aucun prix saisi")} />
             </div>
 
             {/* Catégories */}
             <section>
-              <SectionTitle eyebrow="Répartition" title="Par catégorie" />
+              <SectionTitle eyebrow={tr("Répartition")} title={tr("Par catégorie")} />
               <Card className="space-y-2.5 p-4" data-testid="stat-categories">
                 {stats.byCategory.map((c) => (
-                  <BarRow key={c.id} label={c.name} value={c.count} ratio={c.count / maxCat} suffix={`${Math.round((c.count / stats.total) * 100)} %`} />
+                  <BarRow key={c.id} label={tr(c.name)} value={c.count} ratio={c.count / maxCat} suffix={`${Math.round((c.count / stats.total) * 100)} %`} />
                 ))}
               </Card>
             </section>
 
             {/* Couleurs */}
             <section>
-              <SectionTitle eyebrow="Palette" title="Couleurs dominantes" />
+              <SectionTitle eyebrow={tr("Palette")} title={tr("Couleurs dominantes")} />
               <Card className="space-y-2.5 p-4" data-testid="stat-colors">
                 {stats.byColor.slice(0, 8).map((c) => (
                   <BarRow
                     key={c.id}
-                    label={getColor(c.id)?.name ?? c.id}
+                    label={tr(getColor(c.id)?.name) ?? c.id}
                     dot={c.id}
                     value={c.count}
                     ratio={c.count / maxColor}
@@ -95,39 +96,39 @@ export function StatsView() {
 
             {/* Saisons */}
             <section>
-              <SectionTitle eyebrow="Couverture" title="Par saison" />
+              <SectionTitle eyebrow={tr("Couverture")} title={tr("Par saison")} />
               <Card className="space-y-2.5 p-4">
                 {stats.bySeason.map((s) => (
-                  <BarRow key={s.id} label={seasonLabel(s.id)} value={s.count} ratio={s.count / maxSeason} />
+                  <BarRow key={s.id} label={tr(seasonLabel(s.id))} value={s.count} ratio={s.count / maxSeason} />
                 ))}
-                <p className="pt-1 text-[11px] text-muted">Une pièce « toutes saisons » compte dans chaque saison ; les pièces sans saison ne sont pas comptées.</p>
+                <p className="pt-1 text-[11px] text-muted">{tr("Une pièce « toutes saisons » compte dans chaque saison ; les pièces sans saison ne sont pas comptées.")}</p>
               </Card>
             </section>
 
             {/* Utilisation */}
             <section>
-              <SectionTitle eyebrow="Utilisation" title="Portées & oubliées" />
+              <SectionTitle eyebrow={tr("Utilisation")} title={tr("Portées & oubliées")} />
               <Card className="divide-y divide-line text-sm">
-                <ItemList title="Les plus portées" items={stats.mostWorn} right={(i) => `${i.wearCount}×`} empty="Aucune pièce notée comme portée." testId="stat-most-worn" />
+                <ItemList title={tr("Les plus portées")} items={stats.mostWorn} right={(i) => `${i.wearCount}×`} empty={tr("Aucune pièce notée comme portée.")} testId="stat-most-worn" />
                 <ItemList
-                  title={`Jamais portées (${stats.neverWorn.length})`}
+                  title={tr("Jamais portées ({0})", stats.neverWorn.length)}
                   items={stats.neverWorn.slice(0, 5)}
-                  right={(i) => `ajoutée le ${dateFr(i.createdAt.slice(0, 10))}`}
-                  empty="Toutes vos pièces ont déjà été portées."
+                  right={(i) => tr("ajoutée le {0}", dateFr(i.createdAt.slice(0, 10)))}
+                  empty={tr("Toutes vos pièces ont déjà été portées.")}
                   testId="stat-never-worn"
                 />
-                <ItemList title="Pas portées depuis longtemps" items={stats.longestUnworn} right={(i) => dateFr(i.lastWornAt!)} empty="—" />
+                <ItemList title={tr("Pas portées depuis longtemps")} items={stats.longestUnworn} right={(i) => dateFr(i.lastWornAt!)} empty="—" />
               </Card>
             </section>
 
             {/* Coût par utilisation */}
             <section>
-              <SectionTitle eyebrow="Rentabilité" title="Coût par utilisation" />
+              <SectionTitle eyebrow={tr("Rentabilité")} title={tr("Coût par utilisation")} />
               {stats.costPerWear.length ? (
                 <Card className="p-4 text-sm" data-testid="stat-cpw">
                   {stats.averageCostPerWear !== null && (
                     <p className="mb-3 text-muted">
-                      En moyenne <b className="text-ink">{euro(stats.averageCostPerWear)}</b> par port, pour les pièces avec un prix.
+                      {tr("En moyenne")}{" "}<b className="text-ink">{euro(stats.averageCostPerWear)}</b>{" "}{tr("par port, pour les pièces avec un prix.")}
                     </p>
                   )}
                   <ul className="space-y-1.5">
@@ -137,36 +138,36 @@ export function StatsView() {
                           {item.name}
                         </Link>
                         <span className={cn("shrink-0 tabular-nums", cost === null && "text-muted")}>
-                          {cost === null ? `${euro(item.price!)} · jamais portée` : `${euro(cost)} / port`}
+                          {cost === null ? tr("{0} · jamais portée", euro(item.price!)) : tr("{0} / port", euro(cost))}
                         </span>
                       </li>
                     ))}
                   </ul>
                 </Card>
               ) : (
-                <Card className="p-4 text-sm text-muted">Indiquez le prix d&apos;achat de vos pièces (fiche → Modifier) pour suivre leur coût par utilisation.</Card>
+                <Card className="p-4 text-sm text-muted">{tr("Indiquez le prix d'achat de vos pièces (fiche → Modifier) pour suivre leur coût par utilisation.")}</Card>
               )}
             </section>
 
             {/* Évolution */}
             <section>
-              <SectionTitle eyebrow="12 derniers mois" title="Évolution du dressing" />
+              <SectionTitle eyebrow="12 derniers mois" title={tr("Évolution du dressing")} />
               <Card className="p-4" data-testid="stat-growth">
                 <p className="text-sm">
                   <span className="capitalize">{monthLabel(stats.growth[sel].month, true)}</span> :{" "}
                   <b>
-                    {stats.growth[sel].count} pièce{stats.growth[sel].count > 1 ? "s" : ""}
+                    {tr("{0} pièce{1}", stats.growth[sel].count, stats.growth[sel].count > 1 ? "s" : "")}
                   </b>
-                  {stats.growth[sel].added > 0 && <span className="text-muted"> (+{stats.growth[sel].added} ce mois-là)</span>}
+                  {stats.growth[sel].added > 0 && <span className="text-muted">{" "}{tr("(+{0} ce mois-là)", stats.growth[sel].added)}</span>}
                 </p>
-                <div className="mt-3 flex h-32 items-end gap-[2px]" role="list" aria-label="Nombre de pièces par mois">
+                <div className="mt-3 flex h-32 items-end gap-[2px]" role="list" aria-label={tr("Nombre de pièces par mois")}>
                   {stats.growth.map((g, i) => (
                     <button
                       key={g.month}
                       type="button"
                       role="listitem"
-                      aria-label={`${monthLabel(g.month, true)} : ${g.count} pièces`}
-                      title={`${monthLabel(g.month, true)} : ${g.count} pièces`}
+                      aria-label={tr("{0} : {1} pièces", monthLabel(g.month, true), g.count)}
+                      title={tr("{0} : {1} pièces", monthLabel(g.month, true), g.count)}
                       onClick={() => setGrowthSel(i)}
                       onMouseEnter={() => setGrowthSel(i)}
                       className="group flex h-full flex-1 items-end"
@@ -185,7 +186,7 @@ export function StatsView() {
               </Card>
             </section>
 
-            <p className="text-center text-[11px] text-muted">Statistiques calculées sur ce téléphone, sans connexion.</p>
+            <p className="text-center text-[11px] text-muted">{tr("Statistiques calculées sur ce téléphone, sans connexion.")}</p>
           </>
         )}
       </main>
@@ -194,7 +195,7 @@ export function StatsView() {
 }
 
 function monthLabel(key: string, long = false) {
-  return new Date(`${key}-15T12:00:00`).toLocaleDateString("fr-FR", long ? { month: "long", year: "numeric" } : { month: "short", year: "2-digit" });
+  return new Date(`${key}-15T12:00:00`).toLocaleDateString(locale(), long ? { month: "long", year: "numeric" } : { month: "short", year: "2-digit" });
 }
 
 function Tile({ value, label }: { value: string; label: string }) {
