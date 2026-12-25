@@ -216,7 +216,7 @@ export function TripDetail({ id }: { id: string }) {
             >
               {tr("Proposer une autre sélection")}
             </Button>
-            <Button variant="ghost" className="w-full text-danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
+            <Button variant="ghost" className="w-full" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
               {tr("Supprimer cette valise")}
             </Button>
           </div>

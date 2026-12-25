@@ -166,7 +166,7 @@ export function ItemDetail({ id }: { id: string }) {
               </Card>
             )}
 
-            <Button variant="ghost" className="mt-6 w-full text-danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
+            <Button variant="ghost" className="mt-6 w-full" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
               {tr("Supprimer ce vêtement")}
             </Button>
           </>

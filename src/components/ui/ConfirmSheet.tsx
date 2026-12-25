@@ -32,7 +32,8 @@ export function ConfirmSheet({
           {tr("Annuler")}
         </Button>
         <Button
-          className={danger ? "flex-1 bg-danger text-white hover:bg-danger/90" : "flex-1"}
+          variant={danger ? "blush" : "primary"} // rose poudré : distinct sans agresser
+          className="flex-1"
           disabled={pending}
           onClick={async () => {
             setPending(true);
